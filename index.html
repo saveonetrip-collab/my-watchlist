@@ -1,133 +1,1044 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>自動更新觀影戰情室</title>
-<style>
-body{margin:0;background:#090d16;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
-header{padding:14px 16px;border-bottom:1px solid #1e293b;background:#0b1120;position:sticky;top:0;z-index:10}
-h1{margin:0;font-size:18px}
-#meta{margin:4px 0 0;font-size:12px;color:#94a3b8}
-main{max-width:1100px;margin:0 auto;padding:16px}
-#err{display:none;background:#450a0a;border:1px solid #ef4444;color:#fecaca;padding:10px;border-radius:10px;font-size:12px;margin-bottom:12px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-input,select{background:#111827;border:1px solid #334155;color:#fff;padding:9px 12px;border-radius:10px;font-size:14px}
-input{flex:1;min-width:180px}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.pill{background:#111827;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:99px;font-size:12px}
-.pill.on{background:#f59e0b;border-color:#f59e0b;color:#090d16;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.card{background:#131b2a;border:1px solid #1e293b;border-radius:14px;overflow:hidden;cursor:pointer}
-.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#0f172a}
-.info{padding:10px}
-.title{font-size:14px;font-weight:700;margin:0 0 4px}
-.sub{font-size:11px;color:#94a3b8;margin:0}
-.badge{display:inline-block;font-size:10px;background:#1e293b;color:#38bdf8;padding:2px 6px;border-radius:6px;margin:4px 4px 0 0}
-.rate{color:#fbbf24;font-weight:700}
-#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;align-items:center;justify-content:center;padding:12px}
-.box{background:#101726;border:1px solid #334155;border-radius:16px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:16px}
-.close{float:right;background:#1e293b;color:#fff;border:0;border-radius:99px;width:30px;height:30px;font-size:15px}
-.btn{background:#f59e0b;color:#090d16;border:0;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;margin:6px 6px 0 0}
-.btn.sec{background:#1e293b;color:#e2e8f0}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>觀影戰情室 V3｜自動更新＋精選深挖＋三平台 Top 10</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      background-color: #090D16;
+      color: #E2E8F0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans TC", sans-serif;
+    }
+    .pill-active { background: #F59E0B; color: #090D16; border-color: #F59E0B; font-weight: 700; }
+    .tab-active { background: rgba(245, 158, 11, 0.16); color: #FCD34D; border-color: rgba(245, 158, 11, 0.55); }
+    .card-hover { transition: transform 0.16s ease, border-color 0.16s ease; }
+    .card-hover:hover { transform: translateY(-2px); border-color: rgba(245, 158, 11, 0.45); }
+    .spoiler-blur { filter: blur(5px); user-select: none; pointer-events: none; transition: filter 0.22s ease; }
+    .modal-bg { background: rgba(5, 8, 15, 0.84); backdrop-filter: blur(8px); }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #2D3B55; border-radius: 999px; }
+  </style>
 </head>
-<body>
-<header>
-  <h1>自動更新觀影戰情室</h1>
-  <p id="meta">正在讀取最新片單資料…</p>
-</header>
-<main>
-  <div id="err"></div>
-  <div class="bar">
-    <input id="q" placeholder="搜尋片名、導演、演員、簡介…">
-    <select id="sort">
-      <option value="pop">熱門度</option>
-      <option value="rate">評分高到低</option>
-      <option value="year">年份新到舊</option>
-    </select>
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090D16]/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">觀影戰情室</h1>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">V3 全功能版</span>
+        </div>
+        <p id="updatedMeta" class="text-[11px] text-slate-400">正在讀取自動更新片庫…</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnOpenPrompt" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35">
+          ＋擴充片單 <span id="qBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-950 font-bold">0</span>
+        </button>
+        <button id="btnOpenBackup" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">備份筆記</button>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-main-tab="auto" class="tab-active shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition">🔄 自動更新片庫 <span id="autoTabCount" class="opacity-75"></span></button>
+      <button type="button" data-main-tab="curated" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900/70 text-slate-300">⭐ 精選深挖 (6)</button>
+      <button type="button" data-main-tab="charts" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900/70 text-slate-300">🔥 三平台 Top 10 (60)</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <div id="errBanner" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-3 text-xs text-rose-200"></div>
+
+    <!-- TAB 1: AUTO LIVE TMDB -->
+    <section id="viewAuto" class="space-y-4">
+      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="autoSearch" type="text" placeholder="搜尋片名、原文、導演、演員、類型或簡介…" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <select id="autoSort" class="px-3 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-xs sm:text-sm text-slate-200">
+            <option value="pop">熱門度優先</option>
+            <option value="rate">TMDB 評分高到低</option>
+            <option value="year">年份新到舊</option>
+            <option value="len">精煉片長／短季優先</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="autoPlatformPills"></div>
+        <div class="flex flex-wrap gap-1.5 items-center justify-between">
+          <div class="flex flex-wrap gap-1.5" id="autoSubPills"></div>
+          <button id="btnClearAutoTag" type="button" class="hidden text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40"></button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-xs text-slate-400">
+        <span id="autoCount"></span>
+        <span class="hidden sm:inline text-slate-500">點擊海報看預告、同導演作品、私人筆記與一鍵問 Muse 勸退點</span>
+      </div>
+      <div id="autoGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"></div>
+    </section>
+
+    <!-- TAB 2: CURATED V1 (6) -->
+    <section id="viewCurated" class="hidden space-y-4">
+      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+        <input id="curatedSearch" type="text" placeholder="搜尋精選片庫（片名、導演、冷知識、勸退點…）" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        <div class="flex flex-wrap gap-1.5" id="curatedPlatformPills"></div>
+        <div class="flex flex-wrap gap-1.5" id="curatedStatusPills"></div>
+      </div>
+      <div id="curatedGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: TOP 10 CHARTS (60) -->
+    <section id="viewCharts" class="hidden space-y-4">
+      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">台灣串流 Top 10 熱度榜單</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">資料日期：<span class="text-amber-300 font-semibold">2026-12-25</span>（FlixPatrol 台灣單日榜彙整；非官方收視時數）</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="chartPlatformTabs"></div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="chartSearch" type="text" placeholder="搜尋榜單片名、類型或簡介…" class="flex-1 px-3.5 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500" />
+          <div class="flex gap-1.5" id="chartCatToggle"></div>
+        </div>
+      </div>
+      <div id="chartsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      <div id="chartNotes" class="rounded-2xl bg-[#0D1320] border border-slate-800 p-4 text-xs text-slate-400 space-y-2"></div>
+    </section>
+
+    <footer class="pt-4 pb-8 border-t border-slate-800/70 text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between gap-1">
+      <span>自動片庫來源：TMDB API（台灣繁中）；精選庫與 Top 10 榜單基準日：2026-12-25。未確認資訊均標示 待確認 / UNVERIFIED。</span>
+      <span>個人狀態、星等與筆記僅存本機瀏覽器。</span>
+    </footer>
+  </main>
+
+  <!-- DETAIL MODAL -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-2.5 sm:p-5">
+    <div class="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto scrollbar-thin rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl">
+      <button id="btnCloseDetail" type="button" class="sticky top-3 float-right mr-3 z-20 w-8 h-8 rounded-full bg-slate-900/90 border border-slate-600 text-slate-200 hover:bg-slate-800">✕</button>
+      <div id="detailBody" class="clear-both p-5 space-y-4"></div>
+    </div>
   </div>
-  <div class="pills" id="pf"></div>
-  <div class="grid" id="grid"></div>
-</main>
-<div id="modal"><div class="box"><button class="close" id="xBtn">✕</button><div id="mBody"></div></div></div>
-<script>
-window.onerror = function(m){var e=document.getElementById('err');e.style.display='block';e.textContent='錯誤：'+m;};
-var items=[], pf='全部', notes={};
-try{notes=JSON.parse(localStorage.getItem('wl_notes')||'{}')||{};}catch(e){}
-function saveNotes(){try{localStorage.setItem('wl_notes',JSON.stringify(notes));}catch(e){}}
-function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function drawPills(){
-  var list=['全部','Netflix','Apple TV','Max','Disney+'];
-  var el=document.getElementById('pf'); el.innerHTML='';
-  list.forEach(function(p){
-    var b=document.createElement('button');
-    b.className='pill'+(pf===p?' on':''); b.textContent=p;
-    b.onclick=function(){pf=p;drawPills();draw();};
-    el.appendChild(b);
-  });
-}
-function draw(){
-  var q=(document.getElementById('q').value||'').toLowerCase();
-  var s=document.getElementById('sort').value;
-  var out=items.filter(function(it){
-    if(pf!=='全部' && !(it.tw_flatrate||[]).some(function(x){return x.toLowerCase().indexOf(pf.toLowerCase())>=0;})) return false;
-    if(q){var h=[it.tw_title,it.original_title,it.overview,(it.directors||[]).join(' '),(it.cast||[]).join(' ')].join(' ').toLowerCase(); if(h.indexOf(q)<0) return false;}
-    return true;
-  }).sort(function(a,b){
-    if(s==='rate') return (b.rating||0)-(a.rating||0);
-    if(s==='year') return String(b.year).localeCompare(String(a.year));
-    return (b.popularity||0)-(a.popularity||0);
-  });
-  var g=document.getElementById('grid'); g.innerHTML='';
-  out.forEach(function(it){
-    var d=document.createElement('div'); d.className='card';
-    var img=it.poster_url?'<img src="'+esc(it.poster_url)+'" loading="lazy">':'';
-    var st=(notes[it.uid]&&notes[it.uid].status)?'<span class="badge">'+esc(notes[it.uid].status)+'</span>':'';
-    d.innerHTML=img+'<div class="info"><p class="title">'+esc(it.tw_title)+'</p><p class="sub"><span class="rate">★ '+(it.rating||'N/A')+'</span> · '+esc(it.type_label)+' · '+esc(it.year)+'</p>'+st+'</div>';
-    d.onclick=function(){openM(it);};
-    g.appendChild(d);
-  });
-}
-function openM(it){
-  var n=notes[it.uid]||{};
-  var prov=(it.tw_flatrate||[]).map(function(p){return '<span class="badge">'+esc(p)+'</span>';}).join('')||'台灣串流待確認';
-  var rel=(it.related||[]).map(function(r){return esc(r.title);}).join('、')||'無';
-  document.getElementById('mBody').innerHTML=
-    '<h2 style="margin:0 0 6px;font-size:18px">'+esc(it.tw_title)+'</h2>'+
-    '<p class="sub">'+esc(it.original_title)+' · '+esc(it.year)+' · '+esc(it.length_label)+'</p>'+
-    '<p style="font-size:13px;color:#fbbf24;font-weight:700">TMDB ★ '+(it.rating||'N/A')+'（'+it.vote_count+' 票）</p>'+
-    '<div>'+prov+'</div>'+
-    '<p style="font-size:13px;line-height:1.6;color:#cbd5e1">'+esc(it.overview)+'</p>'+
-    '<p class="sub">導演/主創：'+esc((it.directors||[]).join('、')||'未知')+'</p>'+
-    '<p class="sub" style="margin-top:4px">主演：'+esc((it.cast||[]).join('、')||'未知')+'</p>'+
-    '<p class="sub" style="margin-top:4px">相關：'+rel+'</p>'+
-    '<div style="margin-top:10px">'+
-      ['想看','進行中','已看完'].map(function(st){return '<button class="btn'+(n.status===st?'':' sec')+'" data-st="'+st+'">'+st+'</button>';}).join('')+
-    '</div>'+
-    '<input id="mNote" style="width:100%;box-sizing:border-box;margin-top:8px" placeholder="私人筆記（存本機）" value="'+esc(n.memo||'')+'">';
-  document.querySelectorAll('#mBody [data-st]').forEach(function(b){
-    b.onclick=function(){notes[it.uid]=notes[it.uid]||{};notes[it.uid].status=b.dataset.st;saveNotes();openM(it);draw();};
-  });
-  document.getElementById('mNote').oninput=function(e){notes[it.uid]=notes[it.uid]||{};notes[it.uid].memo=e.target.value;saveNotes();};
-  document.getElementById('modal').style.display='flex';
-}
-document.getElementById('xBtn').onclick=function(){document.getElementById('modal').style.display='none';};
-document.getElementById('modal').onclick=function(e){if(e.target.id==='modal')this.style.display='none';};
-document.getElementById('q').oninput=draw;
-document.getElementById('sort').onchange=draw;
-drawPills();
-fetch('./data/watchlist.json?t='+Date.now()).then(function(r){
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  return r.json();
-}).then(function(d){
-  items=d.items||[];
-  document.getElementById('meta').textContent='最後更新：'+d.updated_at+'｜共 '+items.length+' 部';
-  draw();
-}).catch(function(err){
-  var e=document.getElementById('err'); e.style.display='block'; e.textContent='讀取失敗：'+err.message;
-  document.getElementById('meta').textContent='載入失敗';
-});
-</script>
+
+  <!-- PROMPT MODAL -->
+  <div id="promptModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-3">
+    <div class="w-full max-w-lg rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">擴充片單指令產生器</h2>
+        <button id="btnClosePrompt" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">輸入想深挖的片名（或從「三平台 Top 10」點「想深挖」自動帶入），複製回對話請 AI 補齊勸退點與冷知識。</p>
+      <input id="promptTitles" type="text" placeholder="例如：夢響年代、末日地堡、信號（Signal）" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-xs text-white" />
+      <textarea id="promptOut" readonly rows="5" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-800 text-xs text-slate-300 resize-none"></textarea>
+      <div class="flex justify-between">
+        <button id="btnClearQueue" type="button" class="text-xs text-rose-400 hover:text-rose-300">清空已勾選</button>
+        <button id="btnCopyPrompt" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">複製指令</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP MODAL -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-3">
+    <div class="w-full max-w-lg rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">備份 / 還原個人觀影筆記</h2>
+        <button id="btnCloseBackup" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
+      </div>
+      <textarea id="backupJson" rows="7" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-[11px] font-mono text-slate-300"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btnCopyJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-600">複製 JSON</button>
+        <button id="btnImportJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950">套用還原</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold shadow-lg"></div>
+
+  <script>
+    window.onerror = function(msg) {
+      var b = document.getElementById('errBanner');
+      if (b) { b.classList.remove('hidden'); b.textContent = '網頁發生錯誤：' + msg; }
+    };
+
+    const MEDIA_ITEMS = [
+      {
+        id: 'chernobyl',
+        twTitle: '核爆家園',
+        originalTitle: 'Chernobyl',
+        type: '影集',
+        typeDetail: '迷你影集（1 季完結）',
+        year: 2019,
+        yearLabel: '2019',
+        seasonsOrRuntime: '全 5 集｜每集約 59–71 分鐘',
+        totalEpisodes: 5,
+        runtimeMinutes: 325,
+        isShortSeries: true,
+        isShortMovie: false,
+        genre: ['歷史劇情', '災難', '悲劇'],
+        moodTags: ['沉重寫實', '高張力', '窒息壓抑'],
+        platforms: ['HBO Max'],
+        streamingNote: '台灣 HBO Max（原 HBO GO→Max，2025 夏季更名回 HBO Max）支援 4K UHD / Dolby Vision，分級 18+。',
+        ratings: {
+          imdb: 9.3,
+          imdbLabel: '9.3',
+          imdbVotes: '約 1,075,886 票',
+          rtCritic: 95,
+          rtCriticLabel: '95%',
+          rtAudience: '97%',
+          extraLabel: '豆瓣早期',
+          extraScore: '9.6–9.7（2026 即時總分 UNVERIFIED）'
+        },
+        reviewConsensus: '影評與觀眾一致盛讚本劇以極度冷冽、層層逼近的恐懼感重現 1986 年車諾比核災始末，對蘇聯官僚體制與謊言代價的剖析令人不寒而慄。劇本結構緊湊、群戲出色，搭配工業實景錄音的壓迫配樂與寫實美術還原度，普遍被譽為影史最高水準的歷史迷你影集之一。',
+        cons: [
+          '氛圍極端沉重壓抑且缺乏喘息空間，從第一集爆炸起就籠罩在絕望感中，不適合想放鬆娛樂時觀看。',
+          '含有強烈寫實的生理痛苦描寫（如急性輻射症候群）與第 4 集撲殺棄犬橋段，對血腥或動物受苦敏感者需有心理準備（18+）。'
+        ],
+        directors: ['約翰·倫克 (Johan Renck)'],
+        sameDirectorWorks: [
+          { title: '絕命毒師 (Breaking Bad)', year: '2009–2011', note: '執導 "Breakage"、"Más"、"Hermanos" 三集' },
+          { title: '最後的黑豹 (The Last Panthers)', year: '2015', note: '迷你影集' },
+          { title: '異星謎變 (Spaceman)', year: '2024', note: '電影' }
+        ],
+        writers: ['克雷格·馬津 (Craig Mazin)'],
+        composers: ['希爾杜·古納多提瑞 (Hildur Guðnadóttir)'],
+        cast: ['傑瑞德·哈里斯 (Jared Harris)', '史特蘭·斯卡斯加德 (Stellan Skarsgård)', '艾蜜莉·華森 (Emily Watson)'],
+        relatedTitles: [
+          { title: '黑洞迷霧 (Dark)', reason: '同樣以核能危機與冷冽壓抑攝影氛圍驅動高張力敘事。' },
+          { title: '諾曼第大空降 (Band of Brothers)', reason: 'HBO 經典高分歷史迷你影集，聚焦真實災難下的集體犧牲。' },
+          { title: '破案神探 (Mindhunter)', reason: '冷調寫實的時代考究與緩慢累積的心理窒息感。' }
+        ],
+        trivia: [
+          { text: '配樂師 Hildur Guðnadóttir 親自前往立陶宛伊格納利納核電廠收音，將門聲、管道與機器嗡鳴當成「樂器」取樣創作。', spoiler: false },
+          { text: '無法進入真實車諾比拍攝，劇組選在同樣採用蘇聯 RBMK 反應爐的立陶宛伊格納利納核電廠取景；播出後一度帶動參觀人潮大增。', spoiler: false },
+          { text: '片尾字幕說明：艾蜜莉·華森飾演的核子物理學家烏拉娜·庫米約克是虛構的「複合角色」，代表現實中數十位共同調查真相的蘇聯科學家。', spoiler: true }
+        ],
+        sources: [
+          { label: 'HBO Max 台灣官方頁面', url: 'https://www.hbomax.com/tw/zh/show/396999a6-3fff-4af3-802b-10c46d10deff' },
+          { label: 'Wikipedia - Chernobyl', url: 'https://en.wikipedia.org/wiki/Chernobyl_(miniseries)' },
+          { label: 'IMDb Top 250 快照 (2026-11)', url: 'http://top250.info/tvcharts/?2026/11/09' },
+          { label: 'Rotten Tomatoes Guide', url: 'https://editorial.rottentomatoes.com/guide/best-miniseries-limited-series-2019/' },
+          { label: 'Sound On Sound 配樂訪談', url: 'https://www.soundonsound.com/people/hildur-gudnadottir-sam-slater' }
+        ],
+        theme: { from: '#1A2421', to: '#0B1218', accent: '#34D399', icon: 'radiation' }
+      },
+      {
+        id: 'severance',
+        twTitle: '人生切割術',
+        originalTitle: 'Severance',
+        type: '影集',
+        typeDetail: '連載中（2 季 19 集｜S3 預定 2027）',
+        year: 2025,
+        yearLabel: '2022–2025',
+        seasonsOrRuntime: '共 2 季 19 集｜每集約 40–57 分鐘',
+        totalEpisodes: 19,
+        runtimeMinutes: 936,
+        isShortSeries: false,
+        isShortMovie: false,
+        genre: ['職場驚悚', '反烏托邦科幻', '懸疑'],
+        moodTags: ['燒腦懸疑', '冷冽壓抑', '職場異化'],
+        platforms: ['Apple TV'],
+        streamingNote: 'Apple TV 台灣獨家串流，全 2 季訂閱即可觀看（截至 2026-12 月費 NT$250）。',
+        ratings: {
+          imdb: 8.6,
+          imdbLabel: '8.6–8.7',
+          imdbVotes: '總票數 UNVERIFIED（S1E9 達 35K+ 票／9.7）',
+          rtCritic: 95,
+          rtCriticLabel: '95%',
+          rtAudience: '90%',
+          extraLabel: '豆瓣 S1',
+          extraScore: '9.0'
+        },
+        reviewConsensus: '將「工作與生活記憶切割」的高概念設定，轉化為極具壓迫感又荒誕辛辣的現代職場寓言。冷冽對稱的美術攝影、層層推進的解謎結構，以及全體演員收放自如的雙重人格演出，讓它被視為 Apple TV 最具代表性的神級原創影集之一。',
+        cons: [
+          '節奏緩慢且偶有失衡：大量留白與慢步調堆疊懸疑，第 2 季單線支線集（S2E8）也被部分觀眾批評拖慢主線。',
+          '季末懸念極重＋等待週期漫長：S1 到 S2 間隔近三年，S3 預計 2027 年才上線，討厭追未完結長線謎團者需斟酌。'
+        ],
+        directors: ['班·史提勒 (Ben Stiller)'],
+        sameDirectorWorks: [
+          { title: '逃離丹尼莫拉 (Escape at Dannemora)', year: '2018', note: '迷你影集' },
+          { title: '白日夢冒險王 (The Secret Life of Walter Mitty)', year: '2013', note: '電影' },
+          { title: '開麥拉驚魂 (Tropic Thunder)', year: '2008', note: '電影' }
+        ],
+        writers: ['丹·艾瑞克森 (Dan Erickson)'],
+        composers: ['西奧多·夏皮羅 (Theodore Shapiro)'],
+        cast: ['亞當·史考特 (Adam Scott)', '布莉特·洛薇爾 (Britt Lower)', '派翠西亞·艾奎特 (Patricia Arquette)'],
+        relatedTitles: [
+          { title: '黑鏡 (Black Mirror)', reason: '同樣以近未來科技為切口，冷峻諷刺現代人對體制的依賴。' },
+          { title: '駭客軍團 (Mr. Robot)', reason: '反企業異化主題、高度風格化構圖與心理懸疑反轉。' },
+          { title: '狂想 (Maniac)', reason: '反烏托邦企業實驗、超現實復古美術與創傷心理探索。' }
+        ],
+        trivia: [
+          { text: '宏觀數據精煉部（MDR）的終端機鍵盤刻意移除了「ESC（逃離）」與「CTRL（控制）」兩個按鍵，隱喻內在自我毫無自由。', spoiler: false },
+          { text: '主創 Dan Erickson 的靈感源自早上 9 點上班時心想：「如果能瞬間跳轉到下午 5 點下班，不用經歷過程該多好？」', spoiler: false },
+          { text: '劇中貫穿致敬《駭客任務》的紅藍雙色理論：「內在自我（Innie）」多穿藍色，「外在自我（Outie）」多穿紅色。', spoiler: true }
+        ],
+        sources: [
+          { label: 'Apple TV 台灣頁面', url: 'https://tv.apple.com/tw/show/%E4%BA%BA%E7%94%9F%E5%88%87%E5%89%B2%E8%A1%93/umc.cmc.1srk2goyh2q2zdxcx605w8vtx' },
+          { label: 'Wikipedia - Severance', url: 'https://en.wikipedia.org/wiki/Severance_(TV_series)' },
+          { label: 'TV Charts 快照', url: 'https://tvcharts.co/show/severance-tv-series-2011-tt11280740' },
+          { label: '彩蛋整理 (Lifestyle Asia)', url: 'https://www.lifestyleasia.com/sg/entertainment/streaming/severance-easter-eggs-explained/' }
+        ],
+        theme: { from: '#132238', to: '#0B1220', accent: '#38BDF8', icon: 'brain-circuit' }
+      },
+      {
+        id: 'slow-horses',
+        twTitle: '外放特務組',
+        originalTitle: 'Slow Horses',
+        type: '影集',
+        typeDetail: '連載中（至 2026 共 6 季 36 集）',
+        year: 2026,
+        yearLabel: '2022–2026',
+        seasonsOrRuntime: '共 6 季 36 集｜每季固定 6 集',
+        totalEpisodes: 36,
+        runtimeMinutes: 1700,
+        isShortSeries: true,
+        isShortMovie: false,
+        genre: ['諜報驚悚', '黑色喜劇', '犯罪劇情'],
+        moodTags: ['職人諜戰', '英式毒舌', '燒腦懸疑'],
+        platforms: ['Apple TV'],
+        streamingNote: 'Apple TV 台灣獨家串流，截至 2026-12 已播完 6 季（幾乎維持一年一季穩定更新）。',
+        ratings: {
+          imdb: 8.35,
+          imdbLabel: '8.3–8.4',
+          imdbVotes: '約 150K–173K 票',
+          rtCritic: 98,
+          rtCriticLabel: '98% (S6 100%)',
+          rtAudience: '88%',
+          extraLabel: '豆瓣 S1',
+          extraScore: '8.7（譯名《流人》）'
+        },
+        reviewConsensus: '以「軍情五處廢物回收站」為切口，完美揉合緊湊紮實的英式諜戰佈局與毒舌黑色幽默。蓋瑞·歐德曼將邋遢難搞卻洞察力驚人的情報老鳥演得出神入化，加上每季僅 6 集精煉節奏與罕見的高品質穩定產出，被譽為近年最耐看的諜報影集之一。',
+        cons: [
+          '氣質冷硬邋遢，非光鮮爽片：充滿陰鬱倫敦街景、粗口、官僚鬥爭與突發寫實暴力，與《007》華麗風格南轅北轍。',
+          '開局略慢且不吝於發便當：部分觀眾初期需要適應節奏，且後期如第 5 季偶有評論認為喜劇橋段略為稀釋驚悚張力。'
+        ],
+        directors: ['詹姆斯·霍斯 (James Hawes, S1)'],
+        sameDirectorWorks: [
+          { title: '一念人生 (One Life)', year: '2023', note: '電影' },
+          { title: '業餘者／復仇反擊戰 (The Amateur)', year: '2025', note: '電影' },
+          { title: '黑鏡 (Black Mirror)', year: '2016–2019', note: '執導〈Hated in the Nation〉、〈Smithereens〉' }
+        ],
+        writers: ['威爾·史密斯 (Will Smith)'],
+        composers: ['丹尼爾·潘伯頓 (Daniel Pemberton)'],
+        cast: ['蓋瑞·歐德曼 (Gary Oldman)', '傑克·洛登 (Jack Lowden)', '克莉絲汀·史考特·湯瑪斯 (Kristin Scott Thomas)'],
+        relatedTitles: [
+          { title: '諜影行動 (Tinker Tailor Soldier Spy)', reason: '陰沉寫實的英國情報體系與冷戰遺緒（同由 Gary Oldman 主演）。' },
+          { title: '夜班經理 (The Night Manager)', reason: '緊湊的英國間諜懸疑敘事與高張力權謀對決。' },
+          { title: '冷戰諜夢 (The Americans)', reason: '長壽高評價諜報劇，重視情報工作的官僚代價與人性灰色地帶。' }
+        ],
+        trivia: [
+          { text: '主題曲〈Strange Game〉由滾石樂團主唱 Mick Jagger 閱讀原著後與配樂師遠端共創，他還用 iPhone 錄下初步旋律寄給對方。', spoiler: false },
+          { text: '倫敦「斯勞大樓」外景位於巴比肯區 123–129 Aldersgate Street，對街的 Gate Grill 咖啡店在劇中被改造為藍柏常去的中餐館。', spoiler: false },
+          { text: '蓋瑞·歐德曼為角色增重，曾自嘲這是「疊加在當年拍《諜影行動》增重後沒減掉的體重之上」。', spoiler: false }
+        ],
+        sources: [
+          { label: 'Apple TV 台灣頁面', url: 'https://tv.apple.com/tw/show/%E5%A4%96%E6%94%BE%E7%89%B9%E5%8B%99%E7%B5%84/umc.cmc.2szz3fdt71tl1ulnbp8utgq5o' },
+          { label: 'Forbes 爛番茄紀錄 (2026-09)', url: 'https://www.forbes.com/sites/paultassi/2026/09/14/slow-horses-season-6-sets-a-rotten-tomatoes-score-record/' },
+          { label: 'Wikipedia - Slow Horses', url: 'https://en.wikipedia.org/wiki/Slow_Horses' },
+          { label: '倫敦拍攝地點', url: 'https://walkingpost.co.uk/slow-horses-london-locations/' }
+        ],
+        theme: { from: '#241D1A', to: '#11151E', accent: '#F59E0B', icon: 'shield-alert' }
+      },
+      {
+        id: 'the-penguin',
+        twTitle: '企鵝人',
+        originalTitle: 'The Penguin',
+        type: '影集',
+        typeDetail: '迷你影集（1 季 8 集）',
+        year: 2024,
+        yearLabel: '2024',
+        seasonsOrRuntime: '全 8 集｜每集約 47–68 分鐘',
+        totalEpisodes: 8,
+        runtimeMinutes: 460,
+        isShortSeries: true,
+        isShortMovie: false,
+        genre: ['犯罪劇', '黑幫', '超級英雄衍生'],
+        moodTags: ['黑暗犯罪', '沉重寫實', '高張力'],
+        platforms: ['HBO Max'],
+        streamingNote: '台灣 HBO Max 頁面完整列出 8 集（4K UHD / Dolby Vision / 18+）。註：爬蟲端受地區限制，台灣本地 IP 實播待確認。',
+        ratings: {
+          imdb: 8.6,
+          imdbLabel: '8.6',
+          imdbVotes: '約 237,024 票',
+          rtCritic: 95,
+          rtCriticLabel: '95%',
+          rtAudience: '85%–88%',
+          extraLabel: '豆瓣',
+          extraScore: '8.6（32,831 人）'
+        },
+        reviewConsensus: '被影評與觀眾譽為「DC 版《黑道家族》」，剝離傳統超級英雄公式，以冷酷寫實的黑幫權謀敘事站穩腳步。柯林·法洛在厚重特效化妝下的變色龍式演技，以及克莉絲汀·米莉歐蒂飾演蘇菲亞的爆發演出是最大亮點。',
+        cons: [
+          '幾乎沒有傳統超級英雄動作戲，蝙蝠俠本人全程缺席；衝著漫畫式英雄對決而來的觀眾可能會覺得節奏偏慢且陰暗。',
+          '暴力與心理虐待冷酷暗黑（18+），全劇幾乎沒有真正正面的「好人」可供情感寄託，越到後段越令人寒心。'
+        ],
+        directors: ['克雷格·卓貝 (Craig Zobel)'],
+        sameDirectorWorks: [
+          { title: '東城奇案 (Mare of Easttown)', year: '2021', note: 'HBO 迷你影集，執導全 7 集' },
+          { title: '惡獵遊戲 (The Hunt)', year: '2020', note: '電影' },
+          { title: '服從 (Compliance)', year: '2012', note: '電影' }
+        ],
+        writers: ['勞倫·勒弗朗克 (Lauren LeFranc)'],
+        composers: ['麥克·吉亞奇諾 (Mick Giacchino)'],
+        cast: ['柯林·法洛 (Colin Farrell)', '克莉絲汀·米莉歐蒂 (Cristin Milioti)', '倫齊·費利茲 (Rhenzy Feliz)'],
+        relatedTitles: [
+          { title: '蝙蝠俠 (The Batman, 2022)', reason: '直接接續其洪水結局，共享同一個寫實黑色電影世界觀。' },
+          { title: '黑道家族 (The Sopranos)', reason: '以深具缺陷、母子關係複雜的黑幫老大為核心結合權謀。' },
+          { title: '海濱帝國 (Boardwalk Empire)', reason: '刻畫冷血梟雄在腐敗城市中踩著他人攀升權力頂峰。' }
+        ],
+        trivia: [
+          { text: '為了配合寫實調性，製作團隊將漫畫原本的姓氏「Cobblepot」縮短改為較像真實人名的「Cobb（科波）」。', spoiler: false },
+          { text: '柯林·法洛每天頂著厚重假皮工作 10–12 小時；劇組在片場搭了一座超強冷氣圓頂帳篷降溫，暱稱為「冰山會所 (Iceberg Lounge)」。', spoiler: false },
+          { text: '最終集埋下重磅彩蛋：阿卡漢療養院的蘇菲亞收到自稱同父異母姊妹 Selina Kyle（貓女）的來信，而奧斯望向夜空時亮起了蝙蝠燈。', spoiler: true }
+        ],
+        sources: [
+          { label: 'HBO Max 台灣官方頁面', url: 'https://www.hbomax.com/tw/zh/show/5756c2bf-36f8-4890-b1f9-ef168f1d8e9c' },
+          { label: 'Wikipedia - The Penguin', url: 'https://en.wikipedia.org/wiki/The_Penguin_(TV_series)' },
+          { label: 'TV Charts 快照', url: 'https://tvcharts.co/show/the-penguin-tv-series-2024-tt15435876' },
+          { label: 'Television Academy 特效妝專訪', url: 'https://www.televisionacademy.com/features/emmy-magazine/articles/the-penguin-colin-farrell-makeup' }
+        ],
+        theme: { from: '#2A1822', to: '#0E121C', accent: '#A78BFA', icon: 'crown' }
+      },
+      {
+        id: 'frieren',
+        twTitle: '葬送的芙莉蓮',
+        originalTitle: '葬送のフリーレン',
+        type: '影集',
+        typeDetail: '連載中（2 季 38 話｜S3 預定 2027-10）',
+        year: 2026,
+        yearLabel: '2023–2026',
+        seasonsOrRuntime: 'S1 全 28 話 + S2 全 10 話｜每話約 25 分鐘',
+        totalEpisodes: 38,
+        runtimeMinutes: 950,
+        isShortSeries: false,
+        isShortMovie: false,
+        genre: ['奇幻', '冒險', '動畫劇情'],
+        moodTags: ['溫馨奇幻', '治癒催淚', '後勁綿長'],
+        platforms: ['Netflix', '巴哈姆特動畫瘋', 'Disney+'],
+        streamingNote: '台灣三大平台均上架（2026 年第 2 季亦同步更新）。S3「黃金鄉篇」已預告 2027-10 開播。',
+        ratings: {
+          imdb: 8.9,
+          imdbLabel: '8.9 (wiki 8.8)',
+          imdbVotes: '78,586 票 (tvcharts 快照)',
+          rtCritic: null,
+          rtCriticLabel: 'UNVERIFIED',
+          rtAudience: 'S2 均分 9.0/10',
+          extraLabel: 'MAL / 豆瓣',
+          extraScore: 'MAL 9.32｜豆瓣 9.4'
+        },
+        reviewConsensus: '打破「打倒魔王」的傳統勇者公式，以反套路的「冒險結束後」展開關於時間、悼念與理解他人的優雅旅程。作畫穩定細膩、Evan Call 配樂極具沉浸感，兼具治癒日常與震撼戰鬥，成為跨越核心動漫族群的現象級口碑作。',
+        cons: [
+          '前期與中段日常節奏偏慢且內斂，習慣高張力王道戰鬥、快速爽感推進的觀眾可能會覺得平淡。',
+          '部分篇章（如一級魔法使試驗篇）偏重文戲對話與規則考驗，情緒多為細水長流而非爆淚煽情。'
+        ],
+        directors: ['齋藤圭一郎 (S1)', '北川朋哉 (S2–S3)'],
+        sameDirectorWorks: [
+          { title: '孤獨搖滾！ (Bocchi the Rock!)', year: '2022', note: '齋藤圭一郎執導' },
+          { title: 'ACCA 13區監察課 Regards', year: '2020', note: '齋藤圭一郎執導 OVA' },
+          { title: '劇場總集篇 孤獨搖滾！Re: / Re:Re:', year: '2024', note: '齋藤圭一郎參與分鏡演出' }
+        ],
+        writers: ['山田鐘人 (原作)', '鈴木智尋 (系列構成)'],
+        composers: ['Evan Call'],
+        cast: ['種崎敦美 (芙莉蓮)', '市之瀨加那 (費倫)', '小林千晃 (修塔爾克)'],
+        relatedTitles: [
+          { title: '紫羅蘭永恆花園 (Violet Evergarden)', reason: '同樣由 Evan Call 配樂，聚焦理解愛與告別且視覺極美。' },
+          { title: '蟲師 (Mushishi)', reason: '以平靜旅途映照時間與生命，氛圍空靈餘韻悠長。' },
+          { title: '迷宮飯 (Delicious in Dungeon)', reason: '顛覆西式奇幻冒險框架，細膩描繪小隊生活感與羈絆。' }
+        ],
+        trivia: [
+          { text: '主要角色名皆取自德文單字呼應性格：Frieren（冰冷）、Himmel（天空）、Heiter（晴朗）、Eisen（鐵）、Fern（遙遠）、Stark（強大）。', spoiler: false },
+          { text: '第 1 季 2023-09-29 首播時，罕見地在日本電視台將前 4 話合併為 2 小時特別節目一次播出。', spoiler: false },
+          { text: '2026 年 1–3 月播出第 2 季 10 話後，官方已確定第 3 季「黃金鄉篇」將於 2027 年 10 月開播。', spoiler: false }
+        ],
+        sources: [
+          { label: '動畫官方網站 STAFF&CAST', url: 'https://frieren-anime.jp/staffcast/' },
+          { label: '維基百科（中文）', url: 'https://zh.wikipedia.org/zh-tw/%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%93%AE_(%E5%8B%95%E7%95%AB)' },
+          { label: 'TV Charts (IMDb 快照)', url: 'https://tvcharts.co/show/frieren-beyond-journeys-end-tv-series-2023-tt22248376' },
+          { label: '德文姓名彩蛋 (妞新聞)', url: 'https://www.niusnews.com/=P1rcb7dx8' }
+        ],
+        theme: { from: '#162436', to: '#121826', accent: '#60A5FA', icon: 'sparkles' }
+      },
+      {
+        id: 'marry-my-dead-body',
+        twTitle: '關於我和鬼變成家人的那件事',
+        originalTitle: 'Marry My Dead Body',
+        type: '電影',
+        typeDetail: '單片（輔 12 級）',
+        year: 2023,
+        yearLabel: '2023',
+        seasonsOrRuntime: '129 分鐘（單片）',
+        totalEpisodes: 1,
+        runtimeMinutes: 129,
+        isShortSeries: false,
+        isShortMovie: true,
+        genre: ['動作喜劇', '奇幻靈異', '警匪懸疑'],
+        moodTags: ['台式喜劇', '笑中帶淚', '後勁綿長'],
+        platforms: ['Netflix'],
+        streamingNote: 'Netflix 全球獨家上線（2023-08-10 起；截至 2026 檢索未見其他台灣平台新增版權）。',
+        ratings: {
+          imdb: 7.1,
+          imdbLabel: '7.1',
+          imdbVotes: '投票數 UNVERIFIED',
+          rtCritic: 70,
+          rtCriticLabel: '70%',
+          rtAudience: '91%',
+          extraLabel: '豆瓣 / 票房',
+          extraScore: '豆瓣 8.1｜台片票房 3.638 億'
+        },
+        reviewConsensus: '將台灣傳統冥婚習俗、警匪動作與同志平權議題大膽混搭，節奏明快娛樂性極高。許光漢與林柏宏反差搭檔火花十足，前半無厘頭爆笑、後半巧妙轉為親情和解與偏見破除，獲第 60 屆金馬獎最佳改編劇本。',
+        cons: [
+          '片中刻意呈現直男警察的「恐同」言行與部分誇張台式黃腔、地獄哏，對相關刻板印象較敏感的觀眾前期可能較不適。',
+          '題材融合靈異、喜劇、動作、親情與環保，部分橋段轉折偏快，也有影評認為個別支線處理略顯倉促。'
+        ],
+        directors: ['程偉豪'],
+        sameDirectorWorks: [
+          { title: '目擊者', year: '2017', note: '懸疑驚悚電影' },
+          { title: '緝魂', year: '2021', note: '科幻犯罪驚悚電影' },
+          { title: '紅衣小女孩 1 & 2', year: '2016–2017', note: '恐怖電影系列' }
+        ],
+        writers: ['吳瑾蓉', '程偉豪'],
+        composers: ['劉家凱'],
+        cast: ['許光漢 (Greg Han Hsu)', '林柏宏 (Austin Lin)', '王淨 (Gingle Wang)'],
+        relatedTitles: [
+          { title: '正港分局 (GG Precinct, 2024)', reason: '官方衍生 Netflix 影集，許光漢、王淨等原班人馬回歸。' },
+          { title: '當男人戀愛時 (2021)', reason: '同具接地氣台味幽默與笑中帶淚情感渲染力（程偉豪監製）。' },
+          { title: '冥婚紅包 (The Red Envelope, 2025)', reason: '泰國正式翻拍版，保留冥婚與人鬼辦案核心設定。' }
+        ],
+        trivia: [
+          { text: '主題曲〈親愛的對象〉由蔡依林量身創作演唱；票房破億後，蔡依林還重新進錄音室將原本哼唱配樂改為人聲獻聲版。', spoiler: false },
+          { text: '官方曾推出描寫毛毛生前與阿嬤祖孫情的衍生漫畫《在我變成鬼之前》，2024 年推出續作影集《正港分局》，2025 年獲泰國翻拍。', spoiler: false },
+          { text: '王淨除了飾演刑警林子晴，片中還挑戰化老妝分飾隱藏角色「子晴媽媽」（僅一場戲份）。', spoiler: true }
+        ],
+        sources: [
+          { label: '國家電影及視聽文化中心', url: 'https://tfai.openmuseum.tw/mdb/mp_film/2b92a57e0015cc4a586aa87957305f23' },
+          { label: '台北金馬影展（第 60 屆）', url: 'https://www.goldenhorse.org.tw/news/detail/1945' },
+          { label: 'Rotten Tomatoes', url: 'https://www.rottentomatoes.com/m/marry_my_dead_body' },
+          { label: '維基百科（中文）', url: 'https://zh.wikipedia.org/zh-tw/%E9%97%9C%E6%96%BC%E6%88%91%E5%92%8C%E9%AC%BC%E8%AE%8A%E6%88%90%E5%AE%B6%E4%BA%BA%E7%9A%84%E9%82%A3%E4%BB%B6%E4%BA%8B' }
+        ],
+        theme: { from: '#2F1B26', to: '#151923', accent: '#FB7185', icon: 'flame' }
+      }
+    ];
+    const PLATFORM_CHARTS = {
+      'Netflix': {
+        label: 'Netflix 台灣',
+        badgeColor: 'text-red-300 bg-red-500/15 border-red-500/35',
+        accent: '#EF4444',
+        asOfDate: '2026-12-25',
+        tv: [
+          { rank: 1, twTitle: '夢響年代', originalTitle: 'Tantara', genre: '韓劇 / 時代劇情', hook: '金牌編劇盧熙京攜手宋慧喬與孔劉，描繪 1960–1980 年代韓國演藝圈底層青年追夢群像。' },
+          { rank: 2, twTitle: '我們的藍調時光', originalTitle: 'Our Blues', genre: '台劇 / 人生群像', hook: '改編自同名經典韓劇並由周渝民與張鈞甯主演，細膩呈現人生遺憾與告別後重拾愛的力量。' },
+          { rank: 3, twTitle: '天賦', originalTitle: 'Gift', genre: '韓劇 / 奇幻運動', hook: '金宇彬飾演跌入谷底的前職棒教練，獲看穿球員潛力的超能力並帶領弱勢高中棒球隊逆襲。' },
+          { rank: 4, twTitle: '百日謊言', originalTitle: '100 Days of Deception', genre: '韓劇 / 諜報愛情', hook: '1932 年日治京城，金裕貞飾演天才扒手偽裝潛入總督府臥底百日，與朴珍榮展開虐戀。' },
+          { rank: 5, twTitle: '國民Quiz', originalTitle: 'Quiztopia', genre: '日劇 / 反烏托邦驚悚', hook: '山田孝之化身掌握國家權力的電視益智節目主持人，少女為復仇報名十週年殘酷大賽。' },
+          { rank: 6, twTitle: '藥師少女的獨語', originalTitle: 'The Apothecary Diaries', genre: '動畫 / 懸疑推理', hook: '貓貓與壬氏在後宮與市井間持續解開毒殺與權謀案件（S3 於 2026-10 起更新）。' },
+          { rank: 7, twTitle: '十萬狂花入夢來', originalTitle: 'Blossom in Darkness', genre: '陸劇 / 古裝玄幻', hook: '李宏毅化身千年魔頭綁定孫珍妮，攜手揭開詭案幕後陰謀並展開暗黑仙俠愛戀。' },
+          { rank: 8, twTitle: '愚者之夜', originalTitle: 'Fool Night', genre: '動畫 / 科幻懸疑', hook: '失去陽光的永夜未來，窮人接受轉化為植物「靈花」的手術後捲入連環殺人與制度黑幕。' },
+          { rank: 9, twTitle: '不為人知的故事', originalTitle: 'The Story Untold', genre: '陸劇 / 愛情犯罪', hook: '改編自 Twentine 小說，描繪文物修復師楊昭與臥底緝毒警陳銘生橫跨分離的刻骨虐戀。' },
+          { rank: 10, twTitle: '兩京十五日', originalTitle: 'River of No Return', genre: '陸劇 / 古裝傳奇', hook: '成毅與林更新主演，南京太子朱瞻基捲入陰謀，必須在十五日內趕回北京受詔。' }
+        ],
+        movies: [
+          { rank: 1, twTitle: '功夫(國際版)', originalTitle: 'KungFu (International Cut)', genre: '台片 / 奇幻動作', hook: '九把刀重剪 114 分鐘「報仇版」，兩名高中生遇上戴立忍飾演的神祕流浪漢，捲入江湖恩怨。' },
+          { rank: 2, twTitle: '後來，有個克里夫', originalTitle: 'THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH', genre: '美片 / 犯罪驚悚', hook: '大衛·芬奇執導、昆汀編劇，布萊德·彼特回歸化身 1977 年好萊塢平事人捲入黑幫風暴。' },
+          { rank: 3, twTitle: '空槍', originalTitle: 'V', genre: '華語 / 犯罪劇情', hook: '韓延執導，朱一龍、梁家輝與檀健次飆戲，取材 1990 年代香港悍匪綁架富商案。' },
+          { rank: 4, twTitle: '人生來點甜', originalTitle: 'Give Me Some Sugah', genre: '美片 / 勵志劇情', hook: '泰拉姬·P·漢森主演，升職落空的會計師五十歲前毅然辭職開設烘焙坊並面對病痛考驗。' },
+          { rank: 5, twTitle: '沙丘', originalTitle: 'Dune', genre: '美片 / 科幻史詩', hook: '提摩西·夏勒梅主演，少年保羅隨家族接管厄拉科斯星，遭遇背叛後展開荒漠求生。' },
+          { rank: 6, twTitle: '無痛先生', originalTitle: 'Novocaine', genre: '美片 / 動作喜劇', hook: '傑克·奎德飾演天生無痛覺的銀行副理，女友遭挾持後將罕見體質化為救援武器。' },
+          { rank: 7, twTitle: '以他之名', originalTitle: 'Proxies', genre: '西班牙 / 懸疑驚悚', hook: '《佈局》名導奧瑞歐·保羅執導，平安夜一名男子走進警局自首掀開雙重身分迷霧。' },
+          { rank: 8, twTitle: '陰兒房：穿越陰深處', originalTitle: 'Insidious: Out of the Further', genre: '美片 / 恐怖驚悚', hook: '年輕母親發現自己不僅能進入「陰深處」煉獄空間，更能將惡靈帶回現實引發危機。' },
+          { rank: 9, twTitle: '超人', originalTitle: 'Superman', genre: '美片 / 超級英雄', hook: '詹姆斯·岡恩執導的 DC 重啟之作，超人在路瑟操縱輿論下守護信念（未直接進入台頁核對年份）。' },
+          { rank: 10, twTitle: '蜘蛛人：重生日', originalTitle: 'Spider-Man: Brand New Day', genre: '美片 / 超級英雄', hook: '遺忘魔咒四年後，孤獨守護紐約的彼得·帕克面臨超能力變異與心靈感應者威脅。' }
+        ],
+        note: '交叉對照官方 Netflix Tudum 台灣週榜（2026-12-14 至 12-20）：影集前二為《我們的藍調時光》與《夢響年代》，電影冠軍為《功夫(國際版)》。',
+        sources: [
+          { label: 'FlixPatrol Netflix TW (2026-12-25)', url: 'https://flixpatrol.com/top10/netflix/taiwan/2026-12-25/' },
+          { label: 'Netflix Tudum 台灣影集週榜', url: 'https://www.netflix.com/tudum/top10/taiwan/tv' },
+          { label: 'Netflix Tudum 台灣電影週榜', url: 'https://www.netflix.com/tudum/top10/taiwan' }
+        ]
+      },
+      'HBO Max': {
+        label: 'HBO Max 台灣',
+        badgeColor: 'text-indigo-300 bg-indigo-500/15 border-indigo-500/35',
+        accent: '#6366F1',
+        asOfDate: '2026-12-25',
+        tv: [
+          { rank: 1, twTitle: '信號（Signal）', originalTitle: 'Signal', genre: '韓劇 / 犯罪懸疑', hook: '刑警透過神秘舊對講機跨時空聯手破案，搭配第 2 季 12 月回歸話題穩居榜首。' },
+          { rank: 2, twTitle: '代考風暴', originalTitle: 'The Substitute', genre: '韓劇 / 校園懸疑', hook: '名校特招資優生遭富家子弟威脅，被迫捲入韓國大學修能代考與心理博弈。' },
+          { rank: 3, twTitle: '鄉村魔髮師', originalTitle: 'The Village Barber', genre: '韓綜 / 實境療癒', hook: '朴寶劍攜手李相二、郭東延在偏鄉經營療癒理髮廳，S2 於 11 月底開播後人氣攀升。' },
+          { rank: 4, twTitle: '鍍金年代', originalTitle: 'The Gilded Age', genre: '歐美 / 歷史劇情', hook: '19 世紀末紐約上流社會新舊權貴交鋒，第 4 季於 2026-12-20 迎來季終持續長紅。' },
+          { rank: 5, twTitle: '沙丘：預言', originalTitle: 'Dune: Prophecy', genre: '科幻 / 劇情', hook: '聚焦《沙丘》正傳萬年前的貝尼潔瑟睿德姊妹會起源與帝國權謀，穩守前五。' },
+          { rank: 6, twTitle: '賤熊：動畫版（暫譯）', originalTitle: 'Ted: The Animated Series', genre: '動畫 / 成人喜劇', hook: '承接電影版《熊麻吉 2》12 年後續集，約翰與泰德各自成家成為鄰居卻依舊荒唐。' },
+          { rank: 7, twTitle: '倫敦神探（暫譯）', originalTitle: 'Strike', genre: '英劇 / 偵探懸疑', hook: '改編自 J.K. 羅琳筆下科莫藍·史崔克偵探小說系列，私家偵探搭檔偵破離奇懸案。' },
+          { rank: 8, twTitle: 'Voice', originalTitle: 'Voice', genre: '韓劇 / 犯罪驚悚', hook: '經典 112 舉報中心黃金時間組刑偵韓劇，靠敏銳聽覺與直覺在生死瞬間追緝兇手。' },
+          { rank: 9, twTitle: 'Missing：他們存在過', originalTitle: 'Missing: The Other Side', genre: '韓劇 / 奇幻懸疑', hook: '圍繞收容失蹤亡者靈魂的神秘村莊展開，生者與靈魂協力找出真相與屍骨。' },
+          { rank: 10, twTitle: 'Secrets of Ancient Structures（正式譯名未定）', originalTitle: 'Secrets of Ancient Structures', genre: '紀錄片 / 歷史建築', hook: 'Discovery 頻道 12 月 15 日上架的古文明建築紀實節目，探索古代工程謎團。' }
+        ],
+        movies: [
+          { rank: 1, twTitle: '哈利波特：神秘的魔法石', originalTitle: "Harry Potter and the Philosopher's Stone", genre: '奇幻 / 冒險', hook: '伴隨 HBO 原創影集版 12/25 聖誕首播話題發酵，首部電影版連續多日稱霸榜首。' },
+          { rank: 2, twTitle: '揭密日', originalTitle: 'Disclosure Day', genre: '科幻 / 驚悚', hook: '史蒂芬·史匹柏執導 2026 UFO 大片，艾蜜莉·布朗主演揭開外星生命存在證據。' },
+          { rank: 3, twTitle: '哈利波特：消失的密室', originalTitle: 'Harry Potter and the Chamber of Secrets', genre: '奇幻 / 冒險', hook: '哈利二年級重返霍格華茲調查石化事件，搭上聖誕連假重溫熱潮升至第 3 名。' },
+          { rank: 4, twTitle: '沙丘：第二部', originalTitle: 'Dune: Part Two', genre: '科幻 / 史詩', hook: '保羅·亞崔迪聯手弗瑞曼人展開復仇與命運抉擇，在串流平台依舊長銷不墜。' },
+          { rank: 5, twTitle: '去年聖誕節', originalTitle: 'Last Christmas', genre: '愛情 / 喜劇', hook: '聖誕節應景愛情喜劇，倫敦節慶氛圍下的人生失意女子遇上改變自己的神秘男子。' },
+          { rank: 6, twTitle: '超異能快感：魔法之書', originalTitle: 'Practical Magic 2', genre: '奇幻 / 劇情', hook: '珊卓·布拉克與妮可·基嫚回歸，歐文斯姊妹再次聯手破解跨越數世代的詛咒。' },
+          { rank: 7, twTitle: 'Lucky Strike（台譯未定，港譯《幸運煙》）', originalTitle: 'Lucky Strike', genre: '動作 / 戰爭', hook: '2026 年二戰題材電影，史考特·伊斯威特主演受傷美軍在突出部之役求生。' },
+          { rank: 8, twTitle: '橡樹街末日', originalTitle: 'The End of Oak Street', genre: '科幻 / 生存', hook: '安·海瑟薇與伊旺·麥奎格主演，1980 年代郊區社區遭異象席捲踏上時空逃生。' },
+          { rank: 9, twTitle: '諾曼第風暴', originalTitle: 'Pressure', genre: '歷史 / 戰爭', hook: '安德魯·史考特與布蘭登·費雪主演，重現 1944 諾曼第登陸前 72 小時氣象決策高壓。' },
+          { rank: 10, twTitle: '超異能快感', originalTitle: 'Practical Magic', genre: '奇幻 / 愛情', hook: '1998 年經典姊妹女巫電影，受續集上架帶動重回台灣榜單第十名。' }
+        ],
+        note: '註：2026-12-25 適逢影集版《哈利波特》首播日，預期隔日影集榜將出現波動；部分新上架節目（如 Lucky Strike、Secrets of Ancient Structures）之台灣官方繁中正式片名待確認。',
+        sources: [
+          { label: 'FlixPatrol Taiwan (2026-12-25)', url: 'https://flixpatrol.com/top10/streaming/taiwan/2026-12-25/' },
+          { label: 'FlixPatrol HBO Max TW (2026-12-23)', url: 'https://flixpatrol.com/top10/hbo-max/taiwan/2026-12-23/' },
+          { label: 'HBO Max 台灣《信號 S2》', url: 'https://www.hbomax.com/tw/zh/show/e17227d5-9603-4721-a65c-2fcdc83f2ccf/s2' }
+        ]
+      },
+      'Apple TV': {
+        label: 'Apple TV 台灣',
+        badgeColor: 'text-zinc-200 bg-zinc-200/10 border-zinc-400/35',
+        accent: '#E4E4E7',
+        asOfDate: '2026-12-25',
+        tv: [
+          { rank: 1, twTitle: '君主計畫：神秘組織與怪獸之謎', originalTitle: 'Monarch: Legacy of Monsters', genre: '科幻 / 冒險', hook: '「怪獸宇宙」影集，橫跨世代追查神祕組織「君主計畫」與泰坦巨獸真相（2026 推 S2）。' },
+          { rank: 2, twTitle: '末日地堡', originalTitle: 'Silo', genre: '科幻 / 冒險', hook: '毒害末世中居住於巨大地下地堡的數千居民，工程師茱麗葉逐步揭開驚人真相。' },
+          { rank: 3, twTitle: '人生切割術', originalTitle: 'Severance', genre: '科幻 / 驚悚', hook: '員工透過腦部手術徹底分離工作與私人記憶，卻在盧蒙工業發現巨大陰謀。', libraryId: 'severance' },
+          { rank: 4, twTitle: '外放特務組', originalTitle: 'Slow Horses', genre: '諜報 / 劇情', hook: '被下放到軍情五處冷門部門的失意特務，在毒舌主管帶領下處理英國危難。', libraryId: 'slow-horses' },
+          { rank: 5, twTitle: '誠實診療室', originalTitle: 'Shrinking', genre: '喜劇 / 劇情', hook: '喪妻心理治療師打破常規對個案直言不諱，引發一連串混亂卻療癒的改變。' },
+          { rank: 6, twTitle: '12 12 12', originalTitle: '12 12 12', genre: '犯罪 / 動作', hook: '橫跨 12 個月策劃、12 小時執行與 12 天追捕三線敘事，安東尼·麥凱與傑米·道南主演。' },
+          { rank: 7, twTitle: '賈斯汀', originalTitle: 'Timberlake', genre: '紀錄片 / 音樂', hook: 'Apple TV 四集授權紀錄片（2026-12-23 完結），回顧賈斯汀三十年演藝生涯與爭議。' },
+          { rank: 8, twTitle: '泰德拉索：錯棚教練趣事多', originalTitle: 'Ted Lasso', genre: '喜劇 / 運動', hook: '美式足球教練跨界執教英國足球隊，在逆境與磨合中帶來溫暖笑料。' },
+          { rank: 9, twTitle: '高桿拍檔', originalTitle: 'Stick', genre: '喜劇 / 運動', hook: '歐文·威爾森飾演前高爾夫球新星指導天才少年尋求救贖（2026-12 續訂 S3）。' },
+          { rank: 10, twTitle: '晨間直播秀', originalTitle: 'The Morning Show', genre: '劇情', hook: '聚焦美國晨間新聞團隊在收視競爭、職場醜聞與媒體權力角力下的風雲起伏。' }
+        ],
+        movies: [
+          { rank: 1, twTitle: 'F1® 電影', originalTitle: 'F1', genre: '運動 / 劇情', hook: '打破運動電影票房紀錄並入圍奧斯卡的賽車強片，呈現 F1 賽道速度對決與團隊羈絆。' },
+          { rank: 2, twTitle: '一級玩家', originalTitle: 'Ready Player One', genre: '科幻 / 冒險', hook: '史匹柏執導經典，少年玩家進入龐大虛擬實境「綠洲」爭奪創辦人彩蛋。' },
+          { rank: 3, twTitle: '蜘蛛人：離家日', originalTitle: 'Spider-Man: Far from Home', genre: '動作 / 超級英雄', hook: '彼得·帕克赴歐洲校外教學期間面對新威脅並肩負繼承超級英雄的考驗。' },
+          { rank: 4, twTitle: '史努比獻禮：史努比的12天', originalTitle: 'Snoopy Presents: 12 Days of Snoopy', genre: '動畫 / 家庭', hook: '2026-11-13 上線聖誕特別篇，史努比努力在最後 12 天證明自己有多乖。' },
+          { rank: 5, twTitle: '禁谷', originalTitle: 'The Gorge', genre: '驚悚 / 動作', hook: '麥爾斯·泰勒與安雅·泰勒-喬伊分守神祕峽谷兩側，當威脅浮現時攜手逃生。' },
+          { rank: 6, twTitle: '怒海戰艦', originalTitle: 'Greyhound', genre: '動作 / 劇情', hook: '湯姆·漢克斯飾演二戰驅逐艦艦長，率領 37 艘盟軍船隊突破狼群潛艇包圍。' },
+          { rank: 7, twTitle: '惡狼特工', originalTitle: 'Wolfs', genre: '動作 / 犯罪', hook: '喬治·克隆尼與布萊德·彼特飾演兩名針鋒相對的喬事專家，被迫聯手收拾殘局。' },
+          { rank: 8, twTitle: '查理布朗的聖誕節', originalTitle: 'A Charlie Brown Christmas', genre: '動畫 / 家庭', hook: '經典節慶短片，查理布朗在聖誕季的商業喧囂中尋找節日的真正意義。' },
+          { rank: 9, twTitle: 'MIB星際戰警', originalTitle: 'Men in Black', genre: '科幻 / 喜劇', hook: '經典外星人治安喜劇，機密組織探員低調處理地球上的外星訪客與星際危機。' },
+          { rank: 10, twTitle: '享受吧！一個人的旅行', originalTitle: 'Eat Pray Love', genre: '劇情 / 愛情', hook: '改編自暢銷回憶錄，女主角走出婚姻低谷並展開橫跨三國的自我探索之旅。' }
+        ],
+        note: '註：此為 Apple TV「訂閱串流榜」（非另行租片／購片之 Apple TV Store 榜單）。《人生切割術》與《外放特務組》已收錄至精選片庫，可直接點擊開啟深挖卡片。',
+        sources: [
+          { label: 'FlixPatrol Taiwan (2026-12-25)', url: 'https://flixpatrol.com/top10/streaming/taiwan/2026-12-25/' },
+          { label: 'Apple TV 台灣《12 12 12》', url: 'https://tv.apple.com/tw/show/12-12-12/umc.cmc.2xeasogpeiwbaegczytrdg1uh' },
+          { label: 'Apple TV 台灣《末日地堡》', url: 'https://tv.apple.com/tw/show/%E6%9C%AB%E6%97%A5%E5%9C%B0%E5%A0%A1/umc.cmc.3yksgc857px0k0rqe5zd4jice' }
+        ]
+      }
+    };
+    const NOTE_KEY = 'watchlist_v3_notes';
+    const QUEUE_KEY = 'watchlist_v3_queue';
+
+    let state = {
+      mainTab: 'auto',
+      autoItems: [],
+      autoSearch: '',
+      autoPlatform: '全部',
+      autoSub: '全部', // 全部 | 電影 | 影集 | 短片/短季 | 想看 | 進行中 | 已看完
+      autoSort: 'pop',
+      autoTag: '',
+      curatedSearch: '',
+      curatedPlatform: '全部',
+      curatedStatus: '全部',
+      chartPlatform: 'Netflix',
+      chartCat: 'both',
+      chartSearch: '',
+      notes: {},
+      queue: [],
+      modalMode: null, // 'auto' | 'curated'
+      modalId: null,
+      showSpoilers: false
+    };
+
+    try { state.notes = JSON.parse(localStorage.getItem(NOTE_KEY) || '{}') || {}; } catch (e) {}
+    try { state.queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]') || []; } catch (e) {}
+    function saveNotes() { try { localStorage.setItem(NOTE_KEY, JSON.stringify(state.notes)); } catch (e) {} }
+    function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(state.queue)); } catch (e) {} }
+    function getNote(id) { return state.notes[id] || { status: '', progress: '', rating: 0, memo: '' }; }
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(window.__t); window.__t = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+    function copyText(txt, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+      } else fallbackCopy(txt, okMsg);
+    }
+    function fallbackCopy(txt, okMsg) {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('請手動複製'); }
+      document.body.removeChild(ta);
+    }
+    function updateQueueBadge() {
+      const b = document.getElementById('qBadge');
+      if (state.queue.length > 0) { b.textContent = state.queue.length; b.classList.remove('hidden'); }
+      else b.classList.add('hidden');
+    }
+
+    function renderMainTabs() {
+      ['auto','curated','charts'].forEach(t => {
+        document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', state.mainTab !== t);
+      });
+      document.querySelectorAll('[data-main-tab]').forEach(btn => {
+        const active = btn.dataset.mainTab === state.mainTab;
+        btn.className = active
+          ? 'tab-active shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition'
+          : 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900/70 text-slate-300 transition';
+      });
+    }
+
+    // ---- TAB 1: AUTO ----
+    function renderAuto() {
+      const pList = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+'];
+      document.getElementById('autoPlatformPills').innerHTML = pList.map(p =>
+        `<button type="button" data-ap="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.autoPlatform===p?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(p)}</button>`
+      ).join('');
+      const sList = ['全部', '電影', '影集', '≤130分／≤10集', '想看', '進行中', '已看完'];
+      document.getElementById('autoSubPills').innerHTML = sList.map(s =>
+        `<button type="button" data-as="${esc(s)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.autoSub===s?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(s)}</button>`
+      ).join('');
+      const tagBtn = document.getElementById('btnClearAutoTag');
+      if (state.autoTag) { tagBtn.classList.remove('hidden'); tagBtn.textContent = '人名：' + state.autoTag + ' ✕'; }
+      else tagBtn.classList.add('hidden');
+
+      const q = state.autoSearch.trim().toLowerCase();
+      let list = state.autoItems.filter(it => {
+        if (state.autoPlatform !== '全部') {
+          if (!(it.tw_flatrate || []).some(p => p.toLowerCase().includes(state.autoPlatform.toLowerCase()))) return false;
+        }
+        const n = getNote(it.uid);
+        if (state.autoSub === '電影' || state.autoSub === '影集') {
+          if (it.type_label !== state.autoSub) return false;
+        } else if (state.autoSub === '≤130分／≤10集') {
+          const shortMovie = it.media_type === 'movie' && (it.runtime_minutes > 0 && it.runtime_minutes <= 130);
+          const shortTv = it.media_type === 'tv' && (it.episodes > 0 && it.episodes <= 10);
+          if (!shortMovie && !shortTv) return false;
+        } else if (['想看','進行中','已看完'].includes(state.autoSub)) {
+          if (n.status !== state.autoSub) return false;
+        }
+        if (state.autoTag && !(it.directors||[]).includes(state.autoTag) && !(it.cast||[]).includes(state.autoTag)) return false;
+        if (q) {
+          const hay = [it.tw_title, it.original_title, it.overview, ...(it.genres||[]), ...(it.directors||[]), ...(it.cast||[])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      list.sort((a,b) => {
+        if (state.autoSort === 'rate') return (b.rating||0)-(a.rating||0);
+        if (state.autoSort === 'year') return String(b.year).localeCompare(String(a.year));
+        if (state.autoSort === 'len') return (a.runtime_minutes||9999)-(b.runtime_minutes||9999);
+        return (b.popularity||0)-(a.popularity||0);
+      });
+
+      document.getElementById('autoCount').textContent = `顯示 ${list.length} / ${state.autoItems.length} 部作品`;
+      document.getElementById('autoGrid').innerHTML = list.map(it => {
+        const n = getNote(it.uid);
+        const badges = (it.tw_flatrate||[]).slice(0,2).map(p => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">${esc(p)}</span>`).join('');
+        return `
+          <article data-open-auto="${esc(it.uid)}" class="card-hover cursor-pointer rounded-2xl bg-[#131B2A] border border-slate-800 overflow-hidden flex flex-col">
+            <div class="aspect-[2/3] bg-slate-900 relative overflow-hidden">
+              ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" loading="lazy" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-600 text-xs">無海報</div>`}
+              <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/80 text-amber-400 border border-amber-500/40">★ ${it.rating||'N/A'}</span>
+              ${n.status ? `<span class="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/95 text-slate-950">${esc(n.status)}</span>` : ''}
+            </div>
+            <div class="p-3 flex-1 flex flex-col gap-1">
+              <div class="flex flex-wrap gap-1">${badges}</div>
+              <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">${esc(it.tw_title)}</h3>
+              <p class="text-[11px] text-slate-400">${esc(it.type_label)} · ${esc(it.year)} · ${esc(it.length_label)}</p>
+              ${n.rating ? `<p class="text-[10px] text-amber-300">我的評分：${'★'.repeat(n.rating)}</p>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('') || '<p class="col-span-full text-center text-xs text-slate-500 py-10">找不到符合條件的作品</p>';
+    }
+
+    // ---- TAB 2: CURATED V1 ----
+    function renderCurated() {
+      const pList = ['全部','Apple TV','HBO Max','Netflix','巴哈姆特動畫瘋','Disney+'];
+      document.getElementById('curatedPlatformPills').innerHTML = pList.map(p =>
+        `<button type="button" data-cp="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.curatedPlatform===p?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(p)}</button>`
+      ).join('');
+      const sList = ['全部','想看','進行中','已看完'];
+      document.getElementById('curatedStatusPills').innerHTML = sList.map(s =>
+        `<button type="button" data-cs="${esc(s)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.curatedStatus===s?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(s)}</button>`
+      ).join('');
+
+      const q = state.curatedSearch.trim().toLowerCase();
+      const list = MEDIA_ITEMS.filter(it => {
+        if (state.curatedPlatform !== '全部' && !it.platforms.includes(state.curatedPlatform)) return false;
+        const st = getNote('cur_' + it.id).status || '想看';
+        if (state.curatedStatus !== '全部' && st !== state.curatedStatus) return false;
+        if (q) {
+          const hay = [it.twTitle, it.originalTitle, it.reviewConsensus, ...it.cons, ...it.directors, ...it.cast, ...it.trivia.map(t=>t.text)].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      document.getElementById('curatedGrid').innerHTML = list.map(it => {
+        const n = getNote('cur_' + it.id);
+        return `
+          <article data-open-cur="${esc(it.id)}" class="card-hover cursor-pointer rounded-2xl bg-[#131B2A] border border-slate-800 p-4 flex flex-col gap-2.5">
+            <div class="flex flex-wrap justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">${it.platforms.slice(0,2).map(p=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">${esc(p)}</span>`).join('')}</div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-600">${esc(n.status||'想看')}</span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-white">${esc(it.twTitle)}</h3>
+              <p class="text-[11px] text-slate-400 italic">${esc(it.originalTitle)} · ${esc(it.yearLabel)} · ${esc(it.seasonsOrRuntime)}</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="rounded-lg bg-[#0B111E] border border-slate-800 py-1.5"><span class="block text-[10px] text-slate-500">IMDb</span><strong class="text-amber-400">${esc(it.ratings.imdbLabel)}</strong></div>
+              <div class="rounded-lg bg-[#0B111E] border border-slate-800 py-1.5"><span class="block text-[10px] text-slate-500">${it.id==='frieren'?'MAL':'爛番茄'}</span><strong class="text-emerald-400">${it.id==='frieren'?'9.32':esc(it.ratings.rtCriticLabel)}</strong></div>
+              <div class="rounded-lg bg-[#0B111E] border border-slate-800 py-1.5"><span class="block text-[10px] text-slate-500">觀眾</span><strong class="text-sky-400">${it.id==='frieren'?'9.4':esc(it.ratings.rtAudience)}</strong></div>
+            </div>
+            <p class="text-[11px] text-rose-200 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5 leading-relaxed"><strong>勸退：</strong>${esc(it.cons[0].slice(0,48))}…</p>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ---- TAB 3: TOP 10 CHARTS ----
+    function renderCharts() {
+      const keys = Object.keys(PLATFORM_CHARTS);
+      document.getElementById('chartPlatformTabs').innerHTML = keys.map(k =>
+        `<button type="button" data-chp="${k}" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border ${state.chartPlatform===k?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(PLATFORM_CHARTS[k].label)}</button>`
+      ).join('');
+      const cats = [['both','影集＋電影'],['tv','影集'],['movies','電影']];
+      document.getElementById('chartCatToggle').innerHTML = cats.map(([id,lb]) =>
+        `<button type="button" data-chc="${id}" class="px-2.5 py-1.5 rounded-xl text-xs border ${state.chartCat===id?'pill-active':'bg-[#090D16] text-slate-300 border-slate-700'}">${lb}</button>`
+      ).join('');
+
+      const data = PLATFORM_CHARTS[state.chartPlatform];
+      const q = state.chartSearch.trim().toLowerCase();
+      const filt = arr => q ? arr.filter(r => `${r.twTitle} ${r.originalTitle} ${r.genre} ${r.hook}`.toLowerCase().includes(q)) : arr;
+      const col = (title, arr) => `
+        <div class="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden">
+          <div class="px-4 py-2.5 bg-[#0E1525] border-b border-slate-800 text-xs font-bold text-white">${title}</div>
+          <div class="divide-y divide-slate-800/70">
+            ${filt(arr).map(r => {
+              const inQ = state.queue.includes(r.twTitle);
+              return `
+                <div class="px-3.5 py-2.5 flex items-start gap-2.5">
+                  <span class="w-6 shrink-0 text-center text-lg font-black ${r.rank<=3?'text-amber-400':'text-slate-500'}">${r.rank}</span>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs sm:text-sm font-bold text-white">${esc(r.twTitle)} <span class="font-normal text-[10px] text-slate-400">· ${esc(r.genre)}</span></p>
+                    <p class="text-[11px] text-slate-400 leading-relaxed mt-0.5">${esc(r.hook)}</p>
+                  </div>
+                  ${r.libraryId
+                    ? `<button type="button" data-ch-lib="${r.libraryId}" class="shrink-0 text-[10px] px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-bold">看詳情</button>`
+                    : `<button type="button" data-ch-q="${esc(r.twTitle)}" class="shrink-0 text-[10px] px-2 py-1 rounded-lg border font-semibold ${inQ?'bg-amber-500 text-slate-950 border-amber-500':'bg-slate-800 text-slate-300 border-slate-700'}">${inQ?'已選':'＋想深挖'}</button>`
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      const g = document.getElementById('chartsGrid');
+      if (state.chartCat === 'both') { g.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4'; g.innerHTML = col(data.label+'｜影集 Top 10', data.tv) + col(data.label+'｜電影 Top 10', data.movies); }
+      else if (state.chartCat === 'tv') { g.className = 'grid grid-cols-1 gap-4'; g.innerHTML = col(data.label+'｜影集 Top 10', data.tv); }
+      else { g.className = 'grid grid-cols-1 gap-4'; g.innerHTML = col(data.label+'｜電影 Top 10', data.movies); }
+      document.getElementById('chartNotes').innerHTML = `<p>${esc(data.note)}</p>`;
+    }
+
+    // ---- MODAL RENDERERS ----
+    function renderPersonalEditor(noteId, museTitle, museOrig, museYear) {
+      const n = getNote(noteId);
+      return `
+        <div class="rounded-2xl bg-amber-500/8 border border-amber-500/25 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${['想看','進行中','已看完'].map(s => `<button type="button" data-m-status="${s}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${n.status===s?'bg-amber-500 text-slate-950 border-amber-500':'bg-[#090D16] text-slate-300 border-slate-700'}">${s}</button>`).join('')}
+            </div>
+            <div class="flex items-center gap-0.5">
+              ${[1,2,3,4,5].map(k => `<button type="button" data-m-star="${k}" class="text-base px-0.5 ${n.rating>=k?'text-amber-400':'text-slate-600'}">★</button>`).join('')}
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="mProgress" value="${esc(n.progress||'')}" placeholder="進度（如 S1E4）" class="sm:w-36 px-3 py-1.5 rounded-lg bg-[#090D16] border border-slate-700 text-xs text-white" />
+            <input id="mMemo" value="${esc(n.memo||'')}" placeholder="一行私人筆記（自動儲存）" class="flex-1 px-3 py-1.5 rounded-lg bg-[#090D16] border border-slate-700 text-xs text-white" />
+          </div>
+          <button type="button" data-ask-muse="${esc(museTitle)}||${esc(museOrig)}||${esc(museYear)}" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/30">
+            複製去識別化指令 → 問 Meta Muse 台灣網友真實勸退點與彩蛋
+          </button>
+        </div>
+      `;
+    }
+
+    function openAutoModal(uid) {
+      state.modalMode = 'auto'; state.modalId = uid;
+      const it = state.autoItems.find(x => x.uid === uid); if (!it) return;
+      const same = (it.same_director_works||[]).map(w => `<li class="rounded-lg bg-[#090D16] border border-slate-800 px-3 py-1.5 text-xs flex justify-between"><span>${esc(w.title)} <span class="text-slate-500">(${esc(w.type)})</span></span><span class="text-amber-400">${esc(w.year)}</span></li>`).join('');
+      document.getElementById('detailBody').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-4 pr-6">
+          ${it.poster_url ? `<img src="${esc(it.poster_url)}" class="w-28 sm:w-36 rounded-xl object-cover border border-slate-700 shrink-0" />` : ''}
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap gap-1">${(it.tw_flatrate||[]).map(p=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/35">${esc(p)}</span>`).join('') || '<span class="text-[11px] text-slate-500">台灣訂閱平台待確認</span>'}</div>
+            <h2 class="text-xl font-black text-white">${esc(it.tw_title)}</h2>
+            <p class="text-xs text-slate-400 italic">${esc(it.original_title)} · ${esc(it.year)} · ${esc(it.length_label)}</p>
+            <p class="text-sm font-bold text-amber-400">TMDB ★ ${it.rating||'N/A'} <span class="text-xs text-slate-500 font-normal">(${it.vote_count} 票)</span></p>
+            <p class="text-xs text-slate-300 leading-relaxed">${esc(it.overview)}</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${it.trailer_url ? `<a href="${esc(it.trailer_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2.5 py-1 rounded-lg bg-red-500/20 text-red-300 border border-red-500/35 font-semibold">▶ 看預告片</a>` : ''}
+              <a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 border border-slate-700">TMDB 頁面 ↗</a>
+            </div>
+          </div>
+        </div>
+        ${renderPersonalEditor(it.uid, it.tw_title, it.original_title, it.year)}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-slate-200">導演 / 主創（點擊反查）</p>
+            <div class="flex flex-wrap gap-1.5">${(it.directors||[]).map(n=>`<button type="button" data-auto-tag="${esc(n)}" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${esc(n)}</button>`).join('') || '<span class="text-slate-500">未知</span>'}</div>
+            <p class="font-bold text-slate-200 pt-1">主演（點擊反查）</p>
+            <div class="flex flex-wrap gap-1.5">${(it.cast||[]).map(n=>`<button type="button" data-auto-tag="${esc(n)}" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${esc(n)}</button>`).join('') || '<span class="text-slate-500">未知</span>'}</div>
+          </div>
+          <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-slate-200">同導演／主創其他作品</p>
+            <ul class="space-y-1">${same || '<li class="text-slate-500">更新 fetch_tmdb.py 後自動補齊</li>'}</ul>
+          </div>
+        </div>
+        ${(it.related && it.related.length) ? `<div class="text-xs"><p class="font-bold text-slate-200 mb-1.5">相關推薦</p><div class="flex flex-wrap gap-1.5">${it.related.map(r=>`<span class="px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700">${esc(r.title)}</span>`).join('')}</div></div>` : ''}
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function openCuratedModal(id) {
+      state.modalMode = 'curated'; state.modalId = id; state.showSpoilers = false;
+      renderCuratedModal();
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+    function renderCuratedModal() {
+      const it = MEDIA_ITEMS.find(x => x.id === state.modalId); if (!it) return;
+      document.getElementById('detailBody').innerHTML = `
+        <div class="space-y-1 pr-6">
+          <div class="flex flex-wrap gap-1">${it.platforms.map(p=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/35">${esc(p)}</span>`).join('')}</div>
+          <h2 class="text-2xl font-black text-white">${esc(it.twTitle)}</h2>
+          <p class="text-xs text-slate-400 italic">${esc(it.originalTitle)} · ${esc(it.yearLabel)} · ${esc(it.seasonsOrRuntime)}</p>
+          <p class="text-xs text-slate-300">${esc(it.streamingNote)}</p>
+        </div>
+        ${renderPersonalEditor('cur_' + it.id, it.twTitle, it.originalTitle, it.yearLabel)}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-emerald-300">口碑共識</p>
+            <p class="text-slate-300 leading-relaxed">${esc(it.reviewConsensus)}</p>
+          </div>
+          <div class="rounded-xl bg-rose-500/10 border border-rose-500/25 p-3 space-y-1.5">
+            <p class="font-bold text-rose-300">誠實勸退點</p>
+            <ul class="list-disc pl-4 space-y-1 text-rose-100">${it.cons.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-2 text-xs">
+          <p class="font-bold text-amber-300">同導演其他代表作</p>
+          <ul class="space-y-1">${it.sameDirectorWorks.map(w=>`<li class="flex justify-between"><span>${esc(w.title)} · ${esc(w.note)}</span><span class="text-amber-400">${esc(w.year)}</span></li>`).join('')}</ul>
+        </div>
+        <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-2 text-xs">
+          <div class="flex justify-between items-center">
+            <p class="font-bold text-white">幕後冷知識與彩蛋</p>
+            <button type="button" id="btnToggleSpoiler" class="px-2.5 py-0.5 rounded-full border text-[11px] ${state.showSpoilers?'bg-rose-500/20 text-rose-300 border-rose-500/40':'bg-slate-800 text-slate-300 border-slate-600'}">${state.showSpoilers?'重新遮蔽劇透':'解鎖含劇透彩蛋'}</button>
+          </div>
+          <ul class="space-y-1.5">${it.trivia.map(t=>`<li class="rounded-lg bg-[#090D16] p-2"><span class="text-[10px] px-1.5 py-0.5 rounded mr-1.5 ${t.spoiler?'bg-rose-500/20 text-rose-300':'bg-emerald-500/20 text-emerald-300'}">${t.spoiler?'含劇透':'無雷'}</span><span class="${t.spoiler&&!state.showSpoilers?'spoiler-blur':''}">${esc(t.text)}</span></li>`).join('')}</ul>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${it.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700">${esc(s.label)} ↗</a>`).join('')}</div>
+      `;
+    }
+
+    function updatePromptBox() {
+      const v = document.getElementById('promptTitles').value.trim() || '夢響年代、末日地堡、信號（Signal）';
+      document.getElementById('promptOut').value = `請幫我查證以下作品（台灣語境、繁體中文、預設防雷、未確認標 UNVERIFIED）：\n片單：${v}\n每部含：台灣片名／原文／集數或片長／台灣上架平台／IMDb・爛番茄・豆瓣評分／口碑共識／2 個誠實勸退點／同導演 2–3 部代表作／主創與主演／3 部相關推薦／3 則冷知識（標註無雷或含劇透）／來源網址。`;
+    }
+
+    // ---- EVENTS ----
+    document.querySelectorAll('[data-main-tab]').forEach(btn => btn.onclick = () => {
+      state.mainTab = btn.dataset.mainTab; renderMainTabs();
+      if (state.mainTab === 'auto') renderAuto();
+      else if (state.mainTab === 'curated') renderCurated();
+      else renderCharts();
+    });
+    document.getElementById('autoSearch').oninput = e => { state.autoSearch = e.target.value; renderAuto(); };
+    document.getElementById('autoSort').onchange = e => { state.autoSort = e.target.value; renderAuto(); };
+    document.getElementById('autoPlatformPills').onclick = e => { const b = e.target.closest('[data-ap]'); if (!b) return; state.autoPlatform = b.dataset.ap; renderAuto(); };
+    document.getElementById('autoSubPills').onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; state.autoSub = b.dataset.as; renderAuto(); };
+    document.getElementById('btnClearAutoTag').onclick = () => { state.autoTag = ''; renderAuto(); };
+    document.getElementById('autoGrid').onclick = e => { const c = e.target.closest('[data-open-auto]'); if (c) openAutoModal(c.dataset.openAuto); };
+
+    document.getElementById('curatedSearch').oninput = e => { state.curatedSearch = e.target.value; renderCurated(); };
+    document.getElementById('curatedPlatformPills').onclick = e => { const b = e.target.closest('[data-cp]'); if (!b) return; state.curatedPlatform = b.dataset.cp; renderCurated(); };
+    document.getElementById('curatedStatusPills').onclick = e => { const b = e.target.closest('[data-cs]'); if (!b) return; state.curatedStatus = b.dataset.cs; renderCurated(); };
+    document.getElementById('curatedGrid').onclick = e => { const c = e.target.closest('[data-open-cur]'); if (c) openCuratedModal(c.dataset.openCur); };
+
+    document.getElementById('chartPlatformTabs').onclick = e => { const b = e.target.closest('[data-chp]'); if (!b) return; state.chartPlatform = b.dataset.chp; renderCharts(); };
+    document.getElementById('chartCatToggle').onclick = e => { const b = e.target.closest('[data-chc]'); if (!b) return; state.chartCat = b.dataset.chc; renderCharts(); };
+    document.getElementById('chartSearch').oninput = e => { state.chartSearch = e.target.value; renderCharts(); };
+    document.getElementById('chartsGrid').onclick = e => {
+      const lib = e.target.closest('[data-ch-lib]'); if (lib) { openCuratedModal(lib.dataset.chLib); return; }
+      const q = e.target.closest('[data-ch-q]');
+      if (q) {
+        const t = q.dataset.chQ; const idx = state.queue.indexOf(t);
+        if (idx >= 0) state.queue.splice(idx, 1); else state.queue.push(t);
+        saveQueue(); updateQueueBadge(); renderCharts();
+      }
+    };
+
+    document.getElementById('btnCloseDetail').onclick = () => document.getElementById('detailModal').classList.add('hidden');
+    document.getElementById('detailModal').onclick = e => { if (e.target.id === 'detailModal') e.target.classList.add('hidden'); };
+    document.getElementById('detailBody').onclick = e => {
+      const nid = state.modalMode === 'auto' ? state.modalId : ('cur_' + state.modalId);
+      if (e.target.closest('#btnToggleSpoiler')) { state.showSpoilers = !state.showSpoilers; renderCuratedModal(); return; }
+      const ask = e.target.closest('[data-ask-muse]');
+      if (ask) {
+        const [t, o, y] = ask.dataset.askMuse.split('||');
+        copyText(`請幫我查一下台灣觀眾對《${t}》（${o}，${y}）的真實評價，聚焦公開影評或 Threads 的優點與 2 個誠實勸退點，以及無雷冷知識。資料不足請標註待確認。`, '已複製給 Muse 的指令');
+        return;
+      }
+      const st = e.target.closest('[data-m-status]');
+      if (st) { state.notes[nid] = { ...getNote(nid), status: st.dataset.mStatus }; saveNotes(); state.modalMode==='auto'?openAutoModal(state.modalId):renderCuratedModal(); renderAuto(); renderCurated(); toast('已更新狀態'); return; }
+      const sr = e.target.closest('[data-m-star]');
+      if (sr) { const v = Number(sr.dataset.mStar); state.notes[nid] = { ...getNote(nid), rating: getNote(nid).rating===v?0:v }; saveNotes(); state.modalMode==='auto'?openAutoModal(state.modalId):renderCuratedModal(); renderAuto(); return; }
+      const tg = e.target.closest('[data-auto-tag]');
+      if (tg) { state.autoTag = tg.dataset.autoTag; document.getElementById('detailModal').classList.add('hidden'); state.mainTab='auto'; renderMainTabs(); renderAuto(); toast('已反查：'+state.autoTag); }
+    };
+    document.getElementById('detailBody').oninput = e => {
+      const nid = state.modalMode === 'auto' ? state.modalId : ('cur_' + state.modalId);
+      if (e.target.id === 'mProgress') { state.notes[nid] = { ...getNote(nid), progress: e.target.value }; saveNotes(); }
+      if (e.target.id === 'mMemo') { state.notes[nid] = { ...getNote(nid), memo: e.target.value }; saveNotes(); }
+    };
+
+    document.getElementById('btnOpenPrompt').onclick = () => {
+      if (state.queue.length) document.getElementById('promptTitles').value = state.queue.join('、');
+      updatePromptBox(); document.getElementById('promptModal').classList.remove('hidden');
+    };
+    document.getElementById('btnClosePrompt').onclick = () => document.getElementById('promptModal').classList.add('hidden');
+    document.getElementById('promptTitles').oninput = updatePromptBox;
+    document.getElementById('btnClearQueue').onclick = () => { state.queue=[]; saveQueue(); updateQueueBadge(); document.getElementById('promptTitles').value=''; updatePromptBox(); if(state.mainTab==='charts') renderCharts(); };
+    document.getElementById('btnCopyPrompt').onclick = () => copyText(document.getElementById('promptOut').value, '已複製擴充指令');
+
+    document.getElementById('btnOpenBackup').onclick = () => { document.getElementById('backupJson').value = JSON.stringify(state.notes, null, 2); document.getElementById('backupModal').classList.remove('hidden'); };
+    document.getElementById('btnCloseBackup').onclick = () => document.getElementById('backupModal').classList.add('hidden');
+    document.getElementById('btnCopyJson').onclick = () => copyText(document.getElementById('backupJson').value, '已複製筆記 JSON');
+    document.getElementById('btnImportJson').onclick = () => {
+      try {
+        const p = JSON.parse(document.getElementById('backupJson').value);
+        if (!p || typeof p !== 'object' || Array.isArray(p)) return toast('JSON 格式錯誤');
+        state.notes = p; saveNotes(); document.getElementById('backupModal').classList.add('hidden'); renderAuto(); renderCurated(); toast('還原成功');
+      } catch (e) { toast('JSON 解析失敗'); }
+    };
+
+    updateQueueBadge();
+    renderMainTabs();
+    renderCurated();
+    renderCharts();
+    fetch('./data/watchlist.json?t=' + Date.now()).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(d => {
+      state.autoItems = Array.isArray(d.items) ? d.items : [];
+      document.getElementById('updatedMeta').textContent = `最後更新：${d.updated_at}｜自動片庫 ${state.autoItems.length} 部`;
+      document.getElementById('autoTabCount').textContent = `(${state.autoItems.length})`;
+      renderAuto();
+    }).catch(err => {
+      document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（精選與 Top 10 仍可用）';
+      const b = document.getElementById('errBanner'); b.classList.remove('hidden'); b.textContent = '自動片庫載入失敗：' + err.message;
+    });
+  </script>
 </body>
 </html>
