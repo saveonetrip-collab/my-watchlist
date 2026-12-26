@@ -195,3 +195,59 @@
         ` : ''}
 
         <div class="pt-1 text-right">
+          <a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:underline">前往 TMDB 頁面 ↗</a>
+        </div>
+      `;
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    async function boot() {
+      try {
+        const res = await fetch('./data/watchlist.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        allItems = Array.isArray(data.items) ? data.items : [];
+        document.getElementById('updatedMeta').textContent = `最後自動更新：${data.updated_at}｜共 ${allItems.length} 部`;
+        renderFilters();
+        renderGrid();
+      } catch (err) {
+        document.getElementById('updatedMeta').textContent = '尚未載入 data/watchlist.json';
+        const msg = document.getElementById('statusMsg');
+        msg.classList.remove('hidden');
+        msg.innerHTML = '讀取 data/watchlist.json 失敗，請稍後再重新整理。';
+      }
+    }
+
+    document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; renderGrid(); });
+    document.getElementById('sortSelect').addEventListener('change', e => { state.sort = e.target.value; renderGrid(); });
+    document.getElementById('platformPills').addEventListener('click', e => {
+      const b = e.target.closest('[data-p]'); if (!b) return; state.platform = b.dataset.p; renderFilters(); renderGrid();
+    });
+    document.getElementById('typePills').addEventListener('click', e => {
+      const b = e.target.closest('[data-t]'); if (!b) return; state.type = b.dataset.t; renderFilters(); renderGrid();
+    });
+    document.getElementById('btnClearTag').addEventListener('click', () => { state.tag = ''; renderFilters(); renderGrid(); });
+    document.getElementById('grid').addEventListener('click', e => {
+      const card = e.target.closest('[data-uid]'); if (card) openModal(card.dataset.uid);
+    });
+    document.getElementById('btnCloseModal').addEventListener('click', () => document.getElementById('modal').classList.add('hidden'));
+    document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') document.getElementById('modal').classList.add('hidden'); });
+    document.getElementById('modalBody').addEventListener('click', e => {
+      const uid = state.activeUid; if (!uid) return;
+      const it = allItems.find(x => x.uid === uid);
+      if (e.target.closest('#btnAskMuse') && it) { copyMusePrompt(it); return; }
+      const sb = e.target.closest('[data-status]');
+      if (sb) { state.notes[uid] = { ...(state.notes[uid]||{}), status: sb.dataset.status }; saveNotes(); openModal(uid); renderGrid(); toast('已更新狀態'); return; }
+      const tb = e.target.closest('[data-tag]');
+      if (tb) { state.tag = tb.dataset.tag; document.getElementById('modal').classList.add('hidden'); renderFilters(); renderGrid(); toast('已反查：' + state.tag); }
+    });
+    document.getElementById('modalBody').addEventListener('input', e => {
+      if (e.target.id === 'noteInput' && state.activeUid) {
+        state.notes[state.activeUid] = { ...(state.notes[state.activeUid]||{}), memo: e.target.value }; saveNotes();
+      }
+    });
+
+    boot();
+  </script>
+</body>
+</html>
