@@ -117,7 +117,7 @@
   <!-- Detail Modal -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#0F172A] border border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl">
-      <button type="button" id="btnCloseModal" aria-label="關閉" class="sticky top-2 float-right mr-2 mt-2 z-10 w-8 h-8 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-base font-bold">×</button>
+      <button type="button" id="btnCloseModal" aria-label="關閉" class="sticky top-2 float-right mr-2 mt-2 z-10 w-11 h-11 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-base font-bold">×</button>
       <div id="modalBody" class="p-4 sm:p-5 space-y-4"></div>
     </div>
   </div>
@@ -127,7 +127,7 @@
     <div class="relative w-full max-w-lg bg-[#0F172A] border border-slate-700 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">
       <div class="flex items-center justify-between gap-2">
         <h3 id="utilTitle" class="text-base font-black text-white"></h3>
-        <button type="button" id="btnCloseUtil" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:text-white font-bold">×</button>
+        <button type="button" id="btnCloseUtil" aria-label="關閉" class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white font-bold flex items-center justify-center">×</button>
       </div>
       <div id="utilBody" class="space-y-3 text-xs text-slate-300"></div>
     </div>
@@ -289,8 +289,18 @@
     }
 
     let state = loadState();
+    let stateSaveErrorShown = false;
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        stateSaveErrorShown = false;
+      } catch (e) {
+        console.error('Unable to save watchlist state to localStorage:', e);
+        if (!stateSaveErrorShown) {
+          toast('本機儲存失敗，變更可能無法保留');
+          stateSaveErrorShown = true;
+        }
+      }
     }
 
     function getNote(uid) {
@@ -886,9 +896,9 @@
       return `
         <div class="rounded-xl bg-[#080E1A] border border-slate-700/80 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center gap-1.5">
-            ${statuses.map(s => `<button type="button" data-set-status="${esc(s)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${n.status === s ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(s)}</button>`).join('')}
+            ${statuses.map(s => `<button type="button" data-set-status="${esc(s)}" class="min-h-11 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${n.status === s ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(s)}</button>`).join('')}
             <div class="flex items-center gap-0.5 ml-auto">
-              ${[1,2,3,4,5].map(star => `<button type="button" data-set-star="${star}" class="text-base leading-none px-0.5 ${n.rating >= star ? 'text-amber-400' : 'text-slate-600'}">★</button>`).join('')}
+              ${[1,2,3,4,5].map(star => `<button type="button" data-set-star="${star}" class="w-11 h-11 flex items-center justify-center text-base leading-none ${n.rating >= star ? 'text-amber-400' : 'text-slate-600'}">★</button>`).join('')}
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">

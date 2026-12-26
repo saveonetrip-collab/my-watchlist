@@ -424,6 +424,10 @@ def main() -> int:
 
     print("[INFO] Fetching comprehensive TMDB Taiwan data (V5)...")
     items = collect_items(api_key, max_per_type=70)
+    if not items:
+        print("[ERROR] TMDB returned no items; keeping existing watchlist.json unchanged.", file=sys.stderr)
+        return 1
+
     enriched_count = enrich_with_gemini(items, cached_ai, gemini_key, max_new=40)
 
     payload = {
