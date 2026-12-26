@@ -1,0 +1,2043 @@
+{
+  "updated_at": "2026-12-26 12:13 UTC+8",
+  "source": "TMDB API v3 (watch_region=TW, language=zh-TW)",
+  "count": 40,
+  "items": [
+    {
+      "uid": "tv_337372",
+      "tmdb_id": 337372,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "Eşref Tek",
+      "original_title": "Eşref Tek",
+      "year": "2026",
+      "release_date": "2026-12-15",
+      "length_label": "1 季 / 8 集",
+      "genres": [
+        "剧情"
+      ],
+      "rating": 8.8,
+      "vote_count": 52,
+      "popularity": 1592.7,
+      "overview": "暫無中文簡介（待確認）",
+      "poster_url": "https://image.tmdb.org/t/p/w500/A4Hc8XPc6c96OUzCpq5zCSauXTU.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Ethem Özışık"
+      ],
+      "cast": [
+        "Çağatay Ulusoy",
+        "Aybüke Pusat",
+        "Görkem Sevindik",
+        "Kübra Balcan"
+      ],
+      "related": [
+        {
+          "id": 87623,
+          "title": "Hercai",
+          "media_type": "tv"
+        },
+        {
+          "id": 121435,
+          "title": "Chrysalis",
+          "media_type": "tv"
+        },
+        {
+          "id": 100575,
+          "title": "Tyler Perry's Ruthless",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/337372"
+    },
+    {
+      "uid": "movie_1003596",
+      "tmdb_id": 1003596,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "復仇者聯盟：末日崛起",
+      "original_title": "Avengers: Doomsday",
+      "year": "2026",
+      "release_date": "2026-12-16",
+      "length_label": "165 分鐘",
+      "genres": [
+        "科幻",
+        "动作",
+        "冒险"
+      ],
+      "rating": 6.6,
+      "vote_count": 1357,
+      "popularity": 1204.2,
+      "overview": "多重宇宙傳奇即將在漫威影業《復仇者聯盟：末日崛起》迎來最終章。三個不同宇宙的英雄們將面臨前所未見致命威脅。這部年度壓軸史詩鉅作，將為漫威 電影宇宙打開全新篇章。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/msr4CU48VrpuKwG3WvbhLf8tRZW.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Joe Russo",
+        "Anthony Russo"
+      ],
+      "cast": [
+        "小勞勃·道尼",
+        "克里斯·伊凡",
+        "克里斯·漢斯沃",
+        "佩德羅·帕斯卡"
+      ],
+      "related": [
+        {
+          "id": 299536,
+          "title": "復仇者聯盟：無限之戰",
+          "media_type": "movie"
+        },
+        {
+          "id": 447365,
+          "title": "星際異攻隊3",
+          "media_type": "movie"
+        },
+        {
+          "id": 453395,
+          "title": "奇異博士2：失控多重宇宙",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1003596"
+    },
+    {
+      "uid": "movie_1170608",
+      "tmdb_id": 1170608,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "沙丘：第三部",
+      "original_title": "Dune: Part Three",
+      "year": "2026",
+      "release_date": "2026-12-15",
+      "length_label": "150 分鐘",
+      "genres": [
+        "科幻",
+        "剧情",
+        "动作"
+      ],
+      "rating": 7.4,
+      "vote_count": 751,
+      "popularity": 344.6,
+      "overview": "故事背景發生在保羅亞崔迪奪取帝國統治權的近二十年之後。如今已成為冷酷皇帝的保羅，在昔日盟友重現、可怕的新威脅接踵而至，而背叛的陰影更潛伏在每個角落之際，保羅必須面對他極權統治所帶來的後果。帝國崩塌的幻象與不幸身亡的愛人重現的交織景象不斷地困擾著保羅，將他捲入一場縝密又宏大的陰謀之中，而荃妮正是這重重謎團中的核心人物。隨著叛亂暗流湧動、強敵步步緊逼，保羅必須面對終極權力的真正代價，以及他摯愛之人的命運。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/dpxTT06JHQ9Xu95ZUlMfdP02kjD.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "丹尼·維勒納夫"
+      ],
+      "cast": [
+        "提摩西·夏勒梅",
+        "千黛亞",
+        "傑森·摩莫亞",
+        "佛蘿倫絲·普伊"
+      ],
+      "related": [
+        {
+          "id": 188927,
+          "title": "星際爭霸戰：浩瀚無垠",
+          "media_type": "movie"
+        },
+        {
+          "id": 348350,
+          "title": "星際大戰外傳：韓索羅",
+          "media_type": "movie"
+        },
+        {
+          "id": 181812,
+          "title": "STAR WARS：天行者的崛起",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1170608"
+    },
+    {
+      "uid": "movie_969681",
+      "tmdb_id": 969681,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "蜘蛛人：重生日",
+      "original_title": "Spider-Man: Brand New Day",
+      "year": "2026",
+      "release_date": "2026-07-29",
+      "length_label": "145 分鐘",
+      "genres": [
+        "科幻",
+        "动作",
+        "冒险"
+      ],
+      "rating": 8.4,
+      "vote_count": 7879,
+      "popularity": 245.5,
+      "overview": "彼得帕克努力專注於大學生活，把蜘蛛人拋在腦後。然而，當新的威脅危及到他的朋友時，他不得不違背諾言，再次穿上戰衣，與一位意想不到的盟友聯手，保護他所愛的人。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/2ECnnHWCdDOOWVxepZ4KVyZeFso.jpg",
+      "tw_flatrate": [
+        "Netflix",
+        "Catchplay"
+      ],
+      "tw_rent": [
+        "Apple TV Store",
+        "Catchplay"
+      ],
+      "directors": [
+        "德斯汀·丹尼爾·克雷頓"
+      ],
+      "cast": [
+        "湯姆·霍蘭德",
+        "薩迪·辛克",
+        "特拉梅爾·蒂爾曼",
+        "千黛亞"
+      ],
+      "related": [
+        {
+          "id": 634649,
+          "title": "蜘蛛人：無家日",
+          "media_type": "movie"
+        },
+        {
+          "id": 102382,
+          "title": "蜘蛛人驚奇再起 2：電光之戰",
+          "media_type": "movie"
+        },
+        {
+          "id": 640146,
+          "title": "蟻人與黃蜂女：量子狂熱",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/969681"
+    },
+    {
+      "uid": "tv_456",
+      "tmdb_id": 456,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "辛普森家庭",
+      "original_title": "The Simpsons",
+      "year": "1989",
+      "release_date": "1989-12-17",
+      "length_label": "38 季 / 816 集",
+      "genres": [
+        "动画",
+        "喜剧"
+      ],
+      "rating": 8.0,
+      "vote_count": 11281,
+      "popularity": 228.1,
+      "overview": "辛普森一家是居住在美國「心臟地帶」類型的小鎮內糊的一個典型家庭。家中的父親荷馬擔任著內糊核電站的安全檢查員——這個職位與他粗心、弄臣式的個性顯得很不相稱。他的妻子瑪姬·辛普森，是一位典型的美國式主婦和母親。他們有著三個孩子：十歲的大兒子巴特是一個麻煩製造者；八歲早熟的女兒麗莎是一位積極行動主義者；小女兒麥姬是一個幾乎不會說話，只能用吸橡皮奶嘴進行交流的嬰兒。這家人養有一條名叫勇哥的狗，以及一隻名叫雪球二世的貓。兩隻寵物都曾在幾集動畫中充當中心角色。儘管度過了許多次節日或生日這樣的年度重要事件，辛普森一家人都沒有因為真實歲月的流逝而逐漸老去，其面貌與他們在1980年代末露面時並無二樣。\n\n《辛普森家庭》有許多怪僻的次要角色：同事、老師、親朋好友、地方名人。格朗寧起初只是打算讓這些角色出現一次，讓他們充當笑料製造者，或用來填補小鎮需要的一些功能。不過，大部分的這些角色後來都被保留了下來，其形象也得到擴充，甚至不少角色在後來還成為了幾集動畫的中心人物。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/szB3HjMtaStIWL7ofx4ggysRfM8.jpg",
+      "tw_flatrate": [
+        "Disney Plus"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "馬特·格朗寧"
+      ],
+      "cast": [
+        "Dan Castellaneta",
+        "朱莉·凱夫納",
+        "南希·卡特賴特",
+        "亞德利·史密斯"
+      ],
+      "related": [
+        {
+          "id": 84503,
+          "title": "脫序一家親",
+          "media_type": "tv"
+        },
+        {
+          "id": 2122,
+          "title": "一家之主",
+          "media_type": "tv"
+        },
+        {
+          "id": 93292,
+          "title": "鄧肯小鎮",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/456"
+    },
+    {
+      "uid": "movie_1457866",
+      "tmdb_id": 1457866,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "後來，有個克里夫",
+      "original_title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+      "year": "2026",
+      "release_date": "2026-11-24",
+      "length_label": "143 分鐘",
+      "genres": [
+        "喜剧",
+        "剧情",
+        "犯罪"
+      ],
+      "rating": 7.4,
+      "vote_count": 248,
+      "popularity": 196.9,
+      "overview": "1977年的洛杉磯，謀殺、勒索、竊盜……罪惡成了日常。距離那場好萊塢童話已過八年，克里夫布茲再度登場！這一次，他不再是殺死嬉皮的特技演員，而是遊走法律邊緣、專門替好萊塢收拾爛攤子的狠角色。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/vY9rs67NYNvcKX2xddxox3SH3iW.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "大衛芬奇"
+      ],
+      "cast": [
+        "布萊德·彼特",
+        "Elizabeth Debicki",
+        "Scott Caan",
+        "葉海亞·阿巴杜-馬汀二世"
+      ],
+      "related": [
+        {
+          "id": 280180,
+          "title": "比佛利山超級警探：艾索·福里",
+          "media_type": "movie"
+        },
+        {
+          "id": 680,
+          "title": "黑色追緝令",
+          "media_type": "movie"
+        },
+        {
+          "id": 87513,
+          "title": "Motor City",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1457866"
+    },
+    {
+      "uid": "movie_940009",
+      "tmdb_id": 940009,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "雷岡恩：黑暗星城",
+      "original_title": "Ray Gunn",
+      "year": "2026",
+      "release_date": "2026-12-02",
+      "length_label": "120 分鐘",
+      "genres": [
+        "动画",
+        "科幻",
+        "犯罪"
+      ],
+      "rating": 7.9,
+      "vote_count": 368,
+      "popularity": 192.3,
+      "overview": "在充滿復古未來風格的大都會裡，私家偵探雷岡恩被捲入一樁案件，牽涉到外星人、謀殺，以及全方位明星維納斯諾娃。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/2UOL88AhAiy7NMu1efZzQR7Wfao.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "布拉德·伯德"
+      ],
+      "cast": [
+        "山姆·洛克威",
+        "史嘉蕾·喬韓森",
+        "湯姆·威茨",
+        "巴比·卡納佛"
+      ],
+      "related": [
+        {
+          "id": 75612,
+          "title": "遺落戰境",
+          "media_type": "movie"
+        },
+        {
+          "id": 7450,
+          "title": "冰凍星球",
+          "media_type": "movie"
+        },
+        {
+          "id": 158852,
+          "title": "明日世界",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/940009"
+    },
+    {
+      "uid": "tv_153312",
+      "tmdb_id": 153312,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "塔爾薩之王",
+      "original_title": "Tulsa King",
+      "year": "2022",
+      "release_date": "2022-11-13",
+      "length_label": "4 季 / 39 集",
+      "genres": [
+        "犯罪",
+        "剧情",
+        "喜剧"
+      ],
+      "rating": 8.3,
+      "vote_count": 3036,
+      "popularity": 167.1,
+      "overview": "紐約黑手黨幹部德懷特剛服完25年刑期，竟被老大「放生」到偏遠的奧克拉荷馬州塔爾薩。面對被效忠一生的家族徹底忽視，德懷特決心自力更生，聚集一群志同道合的夥伴，在這塊鳥不生蛋的地方打造全新的犯罪勢力！",
+      "poster_url": "https://image.tmdb.org/t/p/w500/yiBK57e8jJXWEqB4b6xfBTECN67.jpg",
+      "tw_flatrate": [
+        "Amazon Prime Video"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "泰勒·謝里丹"
+      ],
+      "cast": [
+        "席維斯·史特龍",
+        "馬汀·史達",
+        "Jay Will",
+        "文森特·皮亞扎"
+      ],
+      "related": [
+        {
+          "id": 66025,
+          "title": "野獸家族",
+          "media_type": "tv"
+        },
+        {
+          "id": 1398,
+          "title": "黑道家族",
+          "media_type": "tv"
+        },
+        {
+          "id": 42368,
+          "title": "Lilyhammer",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/153312"
+    },
+    {
+      "uid": "movie_1623160",
+      "tmdb_id": 1623160,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "以他之名",
+      "original_title": "En nombre de otro",
+      "year": "2026",
+      "release_date": "2026-12-11",
+      "length_label": "126 分鐘",
+      "genres": [
+        "悬疑",
+        "惊悚",
+        "犯罪"
+      ],
+      "rating": 7.8,
+      "vote_count": 379,
+      "popularity": 161.9,
+      "overview": "故事始於一個寒冷的聖誕節前夕早晨，一名神情冷靜卻充滿神秘氣息的男子走進警察局，在眾人錯愕的目光中坦承自己殺害了兩到三個人。然而，隨著警方展開深入調查，這場看似主動投案的背後卻隱藏著更令人毛骨悚然的疑問：他為何偏偏選擇在這個時間點自首？而他真正想透過這場自白達到的目的又是什麼？",
+      "poster_url": "https://image.tmdb.org/t/p/w500/n4dQX2kYjni6UUHVcgHBJzaGiux.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "奧里奧爾·保羅"
+      ],
+      "cast": [
+        "愛德華·費爾南德斯",
+        "馬里奧·卡薩斯",
+        "Blanca Suárez",
+        "Nicolás Francella"
+      ],
+      "related": [
+        {
+          "id": 14576,
+          "title": "席維斯史特龍之至尊賭王",
+          "media_type": "movie"
+        },
+        {
+          "id": 13483,
+          "title": "索命麻醉",
+          "media_type": "movie"
+        },
+        {
+          "id": 1020662,
+          "title": "雙子酒廊",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1623160"
+    },
+    {
+      "uid": "tv_124364",
+      "tmdb_id": 124364,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "夢魘絕鎮",
+      "original_title": "FROM",
+      "year": "2022",
+      "release_date": "2022-02-20",
+      "length_label": "5 季 / 40 集",
+      "genres": [
+        "悬疑",
+        "剧情",
+        "Sci-Fi & Fantasy"
+      ],
+      "rating": 8.5,
+      "vote_count": 4568,
+      "popularity": 149.9,
+      "overview": "美國中部有一座詭異小鎮，一旦誤入便永遠無法離開。鎮民不但要應對與世隔絕的困境，還要面對隱藏於周圍森林的威脅：一種在夜晚現身，且擁有著人類外貌的恐怖怪物。在鋪天蓋地的窒息感包圍下，居民唯有團結求生，揭開這場無盡夢魘的真相。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/7YUPhhTJcfM4tCOGzmC2BuyBtuY.jpg",
+      "tw_flatrate": [
+        "Netflix",
+        "Amazon Prime Video",
+        "Catchplay"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "約翰·格里芬"
+      ],
+      "cast": [
+        "哈羅·佩里紐",
+        "卡塔利娜·桑迪諾·莫雷諾",
+        "Ricky He",
+        "David Alpay"
+      ],
+      "related": [
+        {
+          "id": 66732,
+          "title": "怪奇物語",
+          "media_type": "tv"
+        },
+        {
+          "id": 10545,
+          "title": "噬血真愛",
+          "media_type": "tv"
+        },
+        {
+          "id": 68315,
+          "title": "迷霧",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/124364"
+    },
+    {
+      "uid": "movie_1368337",
+      "tmdb_id": 1368337,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "奧德賽",
+      "original_title": "The Odyssey",
+      "year": "2026",
+      "release_date": "2026-07-15",
+      "length_label": "173 分鐘",
+      "genres": [
+        "冒险",
+        "动作",
+        "奇幻"
+      ],
+      "rating": 8.0,
+      "vote_count": 6330,
+      "popularity": 148.7,
+      "overview": "講述奧德修斯在特洛伊戰爭後歷經艱險返鄉，途中遭遇獨眼巨人、女妖與女巫，最終與妻子重逢的傳奇旅程。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/d7MiRRamaAe58DacYEo2ZgziBBv.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [
+        "Apple TV Store"
+      ],
+      "directors": [
+        "克里斯多夫·諾蘭"
+      ],
+      "cast": [
+        "麥特·戴蒙",
+        "湯姆·霍蘭德",
+        "安·海瑟薇",
+        "羅伯·派汀森"
+      ],
+      "related": [
+        {
+          "id": 652,
+          "title": "特洛伊：木馬屠城",
+          "media_type": "movie"
+        },
+        {
+          "id": 9387,
+          "title": "王者之劍",
+          "media_type": "movie"
+        },
+        {
+          "id": 37958,
+          "title": "戰神世紀",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1368337"
+    },
+    {
+      "uid": "tv_259909",
+      "tmdb_id": 259909,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "夢魘殺魔：復活",
+      "original_title": "Dexter: Resurrection",
+      "year": "2025",
+      "release_date": "2025-07-13",
+      "length_label": "2 季 / 20 集",
+      "genres": [
+        "犯罪",
+        "剧情",
+        "悬疑"
+      ],
+      "rating": 8.6,
+      "vote_count": 849,
+      "popularity": 142.1,
+      "overview": "故事接著《嗜血法醫:殺魔新生》結尾開始, Dexter從昏迷中醒來，發現Harrison不知所蹤。意識到自己對兒子造成的傷害，Dexter啓程前往紐約，決心找到Harrison，彌補過失。但最終的結局並非易事。Angel Batista正從邁阿密趕來，Dexter意識到自己的過去正迅速地追上自己。父子倆在這座不夜城裏摸索著各自的黑暗，很快發現自己陷入了比想象中更深的困境——而唯一的出路就是攜手共進。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/7VEnzLC07bIlOtSxnNKrXd5vMWO.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Clyde Phillips"
+      ],
+      "cast": [
+        "麥可·C·霍爾",
+        "鄔瑪·舒曼",
+        "傑克·阿爾科特",
+        "Dan Stevens"
+      ],
+      "related": [
+        {
+          "id": 131927,
+          "title": "夢魘殺魔 殺魔新生",
+          "media_type": "tv"
+        },
+        {
+          "id": 124394,
+          "title": "權欲 第三章",
+          "media_type": "tv"
+        },
+        {
+          "id": 80213,
+          "title": "國定殺戮日",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/259909"
+    },
+    {
+      "uid": "movie_1145110",
+      "tmdb_id": 1145110,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "किंग",
+      "original_title": "किंग",
+      "year": "2026",
+      "release_date": "2026-12-23",
+      "length_label": "197 分鐘",
+      "genres": [
+        "动作",
+        "惊悚"
+      ],
+      "rating": 7.0,
+      "vote_count": 13,
+      "popularity": 140.7,
+      "overview": "暫無中文簡介（待確認）",
+      "poster_url": "https://image.tmdb.org/t/p/w500/uRJAI0Lu8Yj225e9OyodzrHK6jw.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "सिद्धार्थ आनंद"
+      ],
+      "cast": [
+        "沙·魯克·罕",
+        "Suhana Khan",
+        "Deepika Padukone",
+        "अनिल कपूर"
+      ],
+      "related": [
+        {
+          "id": 1168190,
+          "title": "暴衝特攻隊",
+          "media_type": "movie"
+        },
+        {
+          "id": 393,
+          "title": "追殺比爾2：愛的大逃殺",
+          "media_type": "movie"
+        },
+        {
+          "id": 585268,
+          "title": "寶萊塢雙雄之戰",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1145110"
+    },
+    {
+      "uid": "tv_220542",
+      "tmdb_id": 220542,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "藥師少女的獨語",
+      "original_title": "薬屋のひとりごと",
+      "year": "2023",
+      "release_date": "2023-10-22",
+      "length_label": "1 季 / 72 集",
+      "genres": [
+        "动画",
+        "悬疑",
+        "剧情"
+      ],
+      "rating": 8.7,
+      "vote_count": 741,
+      "popularity": 95.8,
+      "overview": "出身煙花巷的貓貓是善於推理和具豐富藥理知識的少女，原本在煙花巷擔任藥師，但由於外出採藥時遭人口販子拐賣至後宮作下級侍女（宮女），意外被管理後宮的宦官壬氏發現其才能。憑藉自身的學識和技能，貓貓在勾心鬥角的宮廷中排憂解難、逐漸建立人脈對宮廷產生影響力，也發掘出宮廷裡不為人知的一面。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/woiIhg5ccepHROYWRjy9A0f562A.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "釜秀樹",
+        "山中一孝"
+      ],
+      "cast": [
+        "悠木碧",
+        "大塚剛央",
+        "小西克幸"
+      ],
+      "related": [
+        {
+          "id": 63087,
+          "title": "赤髮白雪姬",
+          "media_type": "tv"
+        },
+        {
+          "id": 243141,
+          "title": "烏鴉不擇主",
+          "media_type": "tv"
+        },
+        {
+          "id": 34809,
+          "title": "奇幻貴公子",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/220542"
+    },
+    {
+      "uid": "movie_1260649",
+      "tmdb_id": 1260649,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "野蠻遊戲：虛實世界",
+      "original_title": "Jumanji: Open World",
+      "year": "2026",
+      "release_date": "2026-12-23",
+      "length_label": "121 分鐘",
+      "genres": [
+        "冒险",
+        "喜剧",
+        "奇幻"
+      ],
+      "rating": 7.8,
+      "vote_count": 35,
+      "popularity": 92.7,
+      "overview": "暫無中文簡介（待確認）",
+      "poster_url": "https://image.tmdb.org/t/p/w500/lmtQ1hltmQhxqi20uEi2SAEhOqq.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Jake Kasdan"
+      ],
+      "cast": [
+        "巨石強森",
+        "凱文·哈特",
+        "傑克·布萊克",
+        "凱倫·吉蘭"
+      ],
+      "related": [
+        {
+          "id": 353486,
+          "title": "野蠻遊戲：瘋狂叢林",
+          "media_type": "movie"
+        },
+        {
+          "id": 512200,
+          "title": "野蠻遊戲：全面晉級",
+          "media_type": "movie"
+        },
+        {
+          "id": 845781,
+          "title": "紅色一號",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1260649"
+    },
+    {
+      "uid": "movie_656908",
+      "tmdb_id": 656908,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "羅摩衍那：神起",
+      "original_title": "रामायणम्",
+      "year": "2026",
+      "release_date": "2026-11-05",
+      "length_label": "195 分鐘",
+      "genres": [
+        "动作",
+        "冒险",
+        "奇幻"
+      ],
+      "rating": 7.4,
+      "vote_count": 122,
+      "popularity": 91.2,
+      "overview": "羅摩王子為拯救遭魔王羅波那擄走的妻子悉多，踏上一場橫跨命運、愛與正邪的史詩征途。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/kfX6p3wOg7P9bXQvPiiCATvlfwI.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Nitesh Tiwari"
+      ],
+      "cast": [
+        "Ranbir Kapoor",
+        "ಯಶ್",
+        "Sai Pallavi",
+        "Ravi Dubey"
+      ],
+      "related": [
+        {
+          "id": 81005,
+          "title": "傑克：巨人戰紀",
+          "media_type": "movie"
+        },
+        {
+          "id": 603768,
+          "title": "超級的我",
+          "media_type": "movie"
+        },
+        {
+          "id": 1116465,
+          "title": "傳說",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/656908"
+    },
+    {
+      "uid": "tv_82596",
+      "tmdb_id": 82596,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "艾蜜莉在巴黎",
+      "original_title": "Emily in Paris",
+      "year": "2020",
+      "release_date": "2020-10-02",
+      "length_label": "6 季 / 60 集",
+      "genres": [
+        "剧情",
+        "喜剧"
+      ],
+      "rating": 7.5,
+      "vote_count": 1635,
+      "popularity": 83.0,
+      "overview": "新的生活熱情，新的時尚品味，艾蜜莉也能煥然一新嗎？一個勇氣十足的美國行銷奇才來到巴黎投入夢幻工作，初嚐異地生活與戀愛的滋味。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/2J6vGuR0Ba7b9i2kTNdjPNQ43uj.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "達倫·史塔"
+      ],
+      "cast": [
+        "莉莉·柯林斯",
+        "菲莉普帕妮·萊蘿伊-柏莉烏",
+        "艾希莉·朴",
+        "盧卡斯·巴禾"
+      ],
+      "related": [
+        {
+          "id": 105,
+          "title": "慾望城市",
+          "media_type": "tv"
+        },
+        {
+          "id": 110632,
+          "title": "半是蜜糖半是傷",
+          "media_type": "tv"
+        },
+        {
+          "id": 42282,
+          "title": "女孩我最大",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/82596"
+    },
+    {
+      "uid": "movie_1117898",
+      "tmdb_id": 1117898,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "戴帽子的貓",
+      "original_title": "The Cat in the Hat",
+      "year": "2026",
+      "release_date": "2026-10-31",
+      "length_label": "108 分鐘",
+      "genres": [
+        "动画",
+        "奇幻",
+        "冒险"
+      ],
+      "rating": 7.0,
+      "vote_count": 84,
+      "popularity": 82.9,
+      "overview": "延續蘇斯博士奇妙又異想天開的傳統，兒童名著《戴帽子的貓》首次以動畫長片的形式躍上大銀幕，這是一場史詩般的瘋狂冒險旅程，充滿創意點子、惡作劇與奇幻魔法。戴帽子的貓接下了迄今最艱鉅的任務：為蓋比和賽巴斯汀這對姊弟加油打氣。對這位闖禍精來說，這可能是他證明自己的最後機會……否則他就會失去他的魔法帽！",
+      "poster_url": "https://image.tmdb.org/t/p/w500/Y1wom3j2NMVufXNWsgpfN0kvpi.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Erica Rivinoja",
+        "Alessandro Carloni"
+      ],
+      "cast": [
+        "比爾·哈德",
+        "霍奇爾·戈梅茲",
+        "Tiago Martinez",
+        "Matt Berry"
+      ],
+      "related": [
+        {
+          "id": 10137,
+          "title": "一家之鼠",
+          "media_type": "movie"
+        },
+        {
+          "id": 137106,
+          "title": "樂高玩電影",
+          "media_type": "movie"
+        },
+        {
+          "id": 72972,
+          "title": "湯姆貓與傑利鼠：綠野仙蹤",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1117898"
+    },
+    {
+      "uid": "tv_296244",
+      "tmdb_id": 296244,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "弗里斯科之王",
+      "original_title": "Frisco King",
+      "year": "2026",
+      "release_date": "2026-12-18",
+      "length_label": "1 季 / 8 集",
+      "genres": [
+        "犯罪",
+        "剧情",
+        "喜剧"
+      ],
+      "rating": 8.7,
+      "vote_count": 26,
+      "popularity": 79.9,
+      "overview": "經驗老道的紐奧良黑幫分子李華盛頓（山繆傑克森 飾）來到德州小鎮弗里斯科。在看似光鮮亮麗的美國郊區表面下，他發現了一座潛藏無限商機的「騙徒遊樂場」。李招募了一位野心勃勃的門徒、一名忠心耿耿的司機，以及一群性格古怪的夥伴，聯手將小規模的街頭騙局一步步擴張為龐大的地下商業版圖。然而，隨著每一次行動的賭注不斷升高、勢力日益壯大，隨之而來的危險也接踵而至，迫使他必須時時搶先對手一步。弗里斯科的新王者已悄然降臨。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/scTaQfpDxon6junpUPL1WVj7TcN.jpg",
+      "tw_flatrate": [
+        "Amazon Prime Video",
+        "Catchplay"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "泰勒·謝里丹"
+      ],
+      "cast": [
+        "山繆·傑克森",
+        "阿薩·格曼",
+        "Kai Caster",
+        "Savanna Gann"
+      ],
+      "related": [
+        {
+          "id": 255570,
+          "title": "This City Is Ours",
+          "media_type": "tv"
+        },
+        {
+          "id": 76231,
+          "title": "邊疆飆風族",
+          "media_type": "tv"
+        },
+        {
+          "id": 64199,
+          "title": "詐欺擔保人",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/296244"
+    },
+    {
+      "uid": "movie_1400940",
+      "tmdb_id": 1400940,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "泥面人",
+      "original_title": "Clayface",
+      "year": "2026",
+      "release_date": "2026-10-19",
+      "length_label": "109 分鐘",
+      "genres": [
+        "恐怖",
+        "惊悚",
+        "科幻"
+      ],
+      "rating": 7.7,
+      "vote_count": 1292,
+      "popularity": 79.0,
+      "overview": "麥特哈根從一個在高譚市街頭長大的小孩，一路躍升為好萊塢當紅男星。原本前途一片光明，卻因當地犯罪首腦的陰謀而慘遭毀容，璀璨星途也戛然而止。遭到團隊拋棄、一無所有的他，決定接受一項最先進的實驗性療程，奇蹟般恢復昔日容貌。然而，這項治療也意外扭曲了他的心智與現實感知，使他逐漸失去理智，最終一步步墜入被復仇吞噬的毀滅深淵。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/zpASKI9DazTIlwrW3NKTlM3eQOJ.jpg",
+      "tw_flatrate": [
+        "Catchplay"
+      ],
+      "tw_rent": [
+        "Apple TV Store",
+        "Catchplay"
+      ],
+      "directors": [
+        "詹姆士·瓦金斯"
+      ],
+      "cast": [
+        "湯姆·瑞斯·哈里斯",
+        "娜歐蜜·艾基",
+        "埃迪·馬桑",
+        "Max Minghella"
+      ],
+      "related": [
+        {
+          "id": 500664,
+          "title": "人類升級",
+          "media_type": "movie"
+        },
+        {
+          "id": 280,
+          "title": "魔鬼終結者2",
+          "media_type": "movie"
+        },
+        {
+          "id": 533642,
+          "title": "恰吉",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1400940"
+    },
+    {
+      "uid": "tv_37854",
+      "tmdb_id": 37854,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "航海王",
+      "original_title": "ワンピース",
+      "year": "1999",
+      "release_date": "1999-10-20",
+      "length_label": "23 季 / 1180 集",
+      "genres": [
+        "动作冒险",
+        "喜剧",
+        "动画"
+      ],
+      "rating": 8.8,
+      "vote_count": 5704,
+      "popularity": 76.0,
+      "overview": "有財富、名聲、勢力、擁有世界上的一切的「海賊王」哥爾·D·羅傑在即將遭到處刑前說了一段話：「想要我的財寶嗎？想要的話可以全部給你。去找吧！我把所有的財寶都放在那裡！」後來世界上的人們將這個寶藏稱作「大秘寶」（ONE PIECE），為了爭奪大秘寶「ONE PIECE」，而先後爭相出海成為海賊，因此造就了「大海賊時代」。主角蒙其·D·魯夫為了要實現與紅髮傑克的約定而出海，在遙遠的路途上找尋著志同道合的夥伴，進入「偉大的航道」，目標是得到「ONE PIECE」與成為「海賊王」。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/y7IozUi2dwICMl8aGvLxjTmJDYZ.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [],
+      "cast": [
+        "田中真弓",
+        "中井和哉",
+        "岡村明美",
+        "山口勝平"
+      ],
+      "related": [
+        {
+          "id": 31714,
+          "title": "宇宙海賊哈洛克船長",
+          "media_type": "tv"
+        },
+        {
+          "id": 42501,
+          "title": "迷你裙宇宙海賊",
+          "media_type": "tv"
+        },
+        {
+          "id": 8880,
+          "title": "眼鏡蛇",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/37854"
+    },
+    {
+      "uid": "tv_292741",
+      "tmdb_id": 292741,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "夜行殺機",
+      "original_title": "Nocturne",
+      "year": "2026",
+      "release_date": "2026-10-29",
+      "length_label": "1 季 / 10 集",
+      "genres": [
+        "犯罪",
+        "剧情",
+        "悬疑"
+      ],
+      "rating": 7.5,
+      "vote_count": 121,
+      "popularity": 73.3,
+      "overview": "當惡名昭彰連續殺人狂尤瑞克瓦特手下的一名受害者意外倖存，警探喬納林恩分秒必爭想找出依舊失蹤的那個人，同時他的高徒賽嘉鮑爾充當臥底，想從殺人魔口中得到答案。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/qnXWNuyvh2BUdvdYrkWagTpHHCn.jpg",
+      "tw_flatrate": [
+        "Apple TV"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "Rowan Joffé"
+      ],
+      "cast": [
+        "史蒂芬·葛拉翰",
+        "李佛·薛伯",
+        "薩琪·畢茲",
+        "Chrissy Metz"
+      ],
+      "related": [
+        {
+          "id": 213306,
+          "title": "法醫心理學家克洛斯",
+          "media_type": "tv"
+        },
+        {
+          "id": 158876,
+          "title": "模仿犯",
+          "media_type": "tv"
+        },
+        {
+          "id": 72748,
+          "title": "倫敦神探",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/292741"
+    },
+    {
+      "uid": "movie_1423191",
+      "tmdb_id": 1423191,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "惡靈古堡：爆發夜",
+      "original_title": "Resident Evil",
+      "year": "2026",
+      "release_date": "2026-09-16",
+      "length_label": "94 分鐘",
+      "genres": [
+        "恐怖",
+        "科幻",
+        "冒险"
+      ],
+      "rating": 7.5,
+      "vote_count": 3117,
+      "popularity": 73.2,
+      "overview": "醫療快遞員布萊恩在毫無預警之下，被捲入一場充滿動作、毫不停歇的生存競賽；隨著一個致命且恐怖的夜晚逐步崩解，混亂全面爆發，他只能拼命求生。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/xSWenPGqkt3Bt8Kd8iqKFMhhmHN.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [
+        "Apple TV Store"
+      ],
+      "directors": [
+        "札克·克瑞格"
+      ],
+      "cast": [
+        "奧斯汀·亞伯姆",
+        "Zach Cherry",
+        "卡莉·瑞斯",
+        "保羅·沃爾特·豪澤爾"
+      ],
+      "related": [
+        {
+          "id": 170,
+          "title": "28天毀滅倒數",
+          "media_type": "movie"
+        },
+        {
+          "id": 294254,
+          "title": "移動迷宮：焦土試煉",
+          "media_type": "movie"
+        },
+        {
+          "id": 1576,
+          "title": "惡靈古堡",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1423191"
+    },
+    {
+      "uid": "tv_256726",
+      "tmdb_id": 256726,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "夢響年代",
+      "original_title": "천천히 강렬하게",
+      "year": "2026",
+      "release_date": "2026-12-11",
+      "length_label": "1 季 / 22 集",
+      "genres": [
+        "剧情"
+      ],
+      "rating": 7.7,
+      "vote_count": 23,
+      "popularity": 73.1,
+      "overview": "在鎮壓與恐懼交織的歲月，韓國娛樂圈的鎂光燈不曾熄滅，夢想不曾止息。眾人競逐舞台的一席之地，企盼不懈努力終能開花結果。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/wWsnm8H9BIshqiwRhdpm0eUSEGV.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "노희경",
+        "이윤정"
+      ],
+      "cast": [
+        "宋慧喬",
+        "孔劉",
+        "金雪炫",
+        "車勝元"
+      ],
+      "related": [
+        {
+          "id": 4734,
+          "title": "朱蒙",
+          "media_type": "tv"
+        },
+        {
+          "id": 46296,
+          "title": "浴血戰士",
+          "media_type": "tv"
+        },
+        {
+          "id": 116761,
+          "title": "傳奇廚神茱莉亞",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/256726"
+    },
+    {
+      "uid": "tv_224377",
+      "tmdb_id": 224377,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "哈利波特",
+      "original_title": "Harry Potter",
+      "year": "2026",
+      "release_date": "2026-12-25",
+      "length_label": "1 季 / 8 集",
+      "genres": [
+        "Sci-Fi & Fantasy",
+        "动作冒险"
+      ],
+      "rating": 6.9,
+      "vote_count": 99,
+      "popularity": 71.9,
+      "overview": "少年哈利波特進入霍格華茲魔法學校，在魔法世界認識夥伴、學習魔法，並逐漸發現自己的身世與黑魔王佛地魔之間的連結。隨著成長，他與朋友們共同面對接連而來的危險與挑戰。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/dqPKf8Ox9YGaeDIo7M9CKDbpQ1L.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Francesca Gardiner"
+      ],
+      "cast": [
+        "Dominic McLaughlin",
+        "Arabella Stanton",
+        "Alastair Stout",
+        "Paapa Essiedu"
+      ],
+      "related": [
+        {
+          "id": 157004,
+          "title": "雞皮疙瘩",
+          "media_type": "tv"
+        },
+        {
+          "id": 51370,
+          "title": "亡者歸來",
+          "media_type": "tv"
+        },
+        {
+          "id": 333101,
+          "title": "金銀島",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/224377"
+    },
+    {
+      "uid": "movie_1286656",
+      "tmdb_id": 1286656,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "我就是洛基",
+      "original_title": "I Play Rocky",
+      "year": "2026",
+      "release_date": "2026-11-06",
+      "length_label": "128 分鐘",
+      "genres": [
+        "剧情",
+        "历史"
+      ],
+      "rating": 8.1,
+      "vote_count": 304,
+      "popularity": 70.6,
+      "overview": "1970年代，寄居紐約、屢屢碰壁的落魄演員席維斯史特龍，堅信自己不只是寫出拳擊手傳奇的人，更是註定要站上擂台的那個人——洛基。一無所有、女友莎夏即將臨盆，他卻把全部身家押上，面對製片公司砸下的天價酬勞，只要他交出劇本、讓出主角，史特龍一次次轉身說不。只為了「親自演出洛基」，這不只是他對命運下的戰帖，更是賭上人生的籌碼，只為一戰成名。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/qcdqAYEypAZtBwDkE5gCskyrYR9.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Peter Farrelly"
+      ],
+      "cast": [
+        "Anthony Ippolito",
+        "安娜蘇菲亞·羅伯",
+        "P.J. Byrne",
+        "托比·凱貝爾"
+      ],
+      "related": [
+        {
+          "id": 1078581,
+          "title": "Giant",
+          "media_type": "movie"
+        },
+        {
+          "id": 11652,
+          "title": "所向披靡",
+          "media_type": "movie"
+        },
+        {
+          "id": 10400,
+          "title": "捍衛正義",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1286656"
+    },
+    {
+      "uid": "movie_791523",
+      "tmdb_id": 791523,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "荒野叢林",
+      "original_title": "Wildwood",
+      "year": "2026",
+      "release_date": "2026-10-22",
+      "length_label": "132 分鐘",
+      "genres": [
+        "动画",
+        "奇幻",
+        "冒险"
+      ],
+      "rating": 8.3,
+      "vote_count": 587,
+      "popularity": 64.4,
+      "overview": "本片改編自美國搖滾樂團The Decemberists的主唱Colin Meloy所寫同名兒童奇幻小說。在一個位於波特蘭市郊外的名為懷爾德伍德的魔法世界，女孩Prue（佩頓·伊麗莎白·李Peyton Elizabeth Lee 配音）的弟弟被一群烏鴉綁架，帶進了森林深處。 Prue和倒楣的同學Curtis（雅各布·特倫布萊Jacob Tremblay 配音）一起去帶弟弟回來，因此踏進了從未有人涉足的神秘之地，Prue發現自己處於童話故事的中心，遇到了會說話的奇怪動物、流氓強盜和心懷黑暗意圖的強大人物。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/akNZ99hHnUHy7V25GHykEzpeL4d.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "查維斯·禮治"
+      ],
+      "cast": [
+        "佩頓伊莉莎白李",
+        "雅各·特倫布雷",
+        "凱莉·墨里根",
+        "馬赫夏拉·阿里"
+      ],
+      "related": [
+        {
+          "id": 663558,
+          "title": "新神榜：哪吒重生",
+          "media_type": "movie"
+        },
+        {
+          "id": 51532,
+          "title": "Prince Charming",
+          "media_type": "movie"
+        },
+        {
+          "id": 575094,
+          "title": "魔法禁界",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/791523"
+    },
+    {
+      "uid": "movie_1339713",
+      "tmdb_id": 1339713,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "愛你致死不渝",
+      "original_title": "Obsession",
+      "year": "2026",
+      "release_date": "2026-05-13",
+      "length_label": "109 分鐘",
+      "genres": [
+        "恐怖",
+        "惊悚"
+      ],
+      "rating": 8.1,
+      "vote_count": 7128,
+      "popularity": 63.5,
+      "overview": "普男貝爾渴望談戀愛，他暗戀同事妮琪，但進度只停在友達以上戀人未滿。心有不甘的他，意外發現能實現願望的神祕小物，衝動許願，沒想到竟然成真！妮琪愛他愛到無法擋，把貝爾當作世界的中心，你就是我的唯一。當愛意與佔有慾成正比，兩人世界扭曲變形，連貝爾都不禁開始害怕，但已經許下的願望，想退回去談何容易？",
+      "poster_url": "https://image.tmdb.org/t/p/w500/vO2eh43E1fXUKXr17KI5jFKJt8A.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [
+        "Apple TV Store"
+      ],
+      "directors": [
+        "柯瑞·巴克"
+      ],
+      "cast": [
+        "麥可·強斯頓",
+        "英德·納瓦雷特",
+        "庫珀·湯姆林森",
+        "梅根·萊利斯"
+      ],
+      "related": [
+        {
+          "id": 814889,
+          "title": "千萬別放手",
+          "media_type": "movie"
+        },
+        {
+          "id": 24740,
+          "title": "The Entity",
+          "media_type": "movie"
+        },
+        {
+          "id": 1526650,
+          "title": "泥娃娃",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1339713"
+    },
+    {
+      "uid": "movie_1421903",
+      "tmdb_id": 1421903,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "人狼沃武夫",
+      "original_title": "Werwulf",
+      "year": "2026",
+      "release_date": "2026-12-24",
+      "length_label": "120 分鐘",
+      "genres": [
+        "恐怖"
+      ],
+      "rating": 7.9,
+      "vote_count": 15,
+      "popularity": 60.6,
+      "overview": "一個關於奉獻、永劫沉淪與人性深處惡魔的駭人故事。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/2rnCOUzwymilUMstsBOPsGCL1rR.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "羅柏·艾格斯"
+      ],
+      "cast": [
+        "亞倫·強森",
+        "威廉·達佛",
+        "Lily-Rose Depp",
+        "Ralph Ineson"
+      ],
+      "related": [
+        {
+          "id": 26774,
+          "title": "Blood on Satan's Claw",
+          "media_type": "movie"
+        },
+        {
+          "id": 7978,
+          "title": "狼嚎再起",
+          "media_type": "movie"
+        },
+        {
+          "id": 30137,
+          "title": "The Haunted Palace",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1421903"
+    },
+    {
+      "uid": "tv_231620",
+      "tmdb_id": 231620,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "现在就出发",
+      "original_title": "现在就出发",
+      "year": "2023",
+      "release_date": "2023-08-13",
+      "length_label": "4 季 / 80 集",
+      "genres": [
+        "真人秀",
+        "喜剧"
+      ],
+      "rating": 6.7,
+      "vote_count": 7,
+      "popularity": 59.9,
+      "overview": "暫無中文簡介（待確認）",
+      "poster_url": "https://image.tmdb.org/t/p/w500/dtW4geMnFX2YCx6n3Ao0LkR14Hu.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "沈騰"
+      ],
+      "cast": [
+        "沈騰",
+        "白敬亭",
+        "賈冰",
+        "胡先煦"
+      ],
+      "related": [
+        {
+          "id": 4415,
+          "title": "In Living Color",
+          "media_type": "tv"
+        },
+        {
+          "id": 66556,
+          "title": "開荒島民",
+          "media_type": "tv"
+        },
+        {
+          "id": 1795,
+          "title": "Jackass",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/231620"
+    },
+    {
+      "uid": "movie_1585239",
+      "tmdb_id": 1585239,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "跑趴男孩",
+      "original_title": "Club Kid",
+      "year": "2026",
+      "release_date": "2026-11-04",
+      "length_label": "122 分鐘",
+      "genres": [
+        "剧情",
+        "喜剧"
+      ],
+      "rating": 7.9,
+      "vote_count": 143,
+      "popularity": 56.2,
+      "overview": "落魄的夜店咖彼得成天流連夜店、渾渾噩噩度日，直到一名素未謀面、年僅10歲的兒子艾羅，因母親驟逝而意外闖入他的人生，讓彼得被迫扛起成為父親的責任。隨著艾羅逐漸融入彼得混亂卻有趣的派對生活，兩人也磨合出麻吉般的父子情誼；然而，成人世界的殘酷現實接踵而至，彼得過去荒唐的生活方式，隨時可能讓這個得來不易的「家」瞬間瓦解，他能否告別耍酷的跑趴人生一夜長大？",
+      "poster_url": "https://image.tmdb.org/t/p/w500/jZ1ZSkPDYhdgBZzQzqcFQ7lVjq9.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "Jordan Firstman"
+      ],
+      "cast": [
+        "Jordan Firstman",
+        "Reggie Absolom",
+        "卡拉·迪瓦伊",
+        "Diego Calva"
+      ],
+      "related": [
+        {
+          "id": 396398,
+          "title": "邁耶維茨家的故事（全新增訂版）",
+          "media_type": "movie"
+        },
+        {
+          "id": 539617,
+          "title": "非常春青期",
+          "media_type": "movie"
+        },
+        {
+          "id": 11129,
+          "title": "Human Traffic",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1585239"
+    },
+    {
+      "uid": "tv_291507",
+      "tmdb_id": 291507,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "青春共體",
+      "original_title": "The Body",
+      "year": "2026",
+      "release_date": "2026-11-11",
+      "length_label": "1 季 / 8 集",
+      "genres": [
+        "悬疑",
+        "剧情"
+      ],
+      "rating": 8.0,
+      "vote_count": 260,
+      "popularity": 51.7,
+      "overview": "萬聖夜當晚，一場入隊儀式淪為人間煉獄，天主教女子舞團因而陷入叛教的罪咎、不潔的慾望與鬼魅的幻影之中。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/nJ88PfR5ah5PAbybxMfeCvxJ5Yy.jpg",
+      "tw_flatrate": [
+        "Netflix"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "奎恩·謝法德"
+      ],
+      "cast": [
+        "Kristina Bogic",
+        "Geena Meszaros",
+        "Sara Boustany",
+        "Jackson Kelly"
+      ],
+      "related": [
+        {
+          "id": 31917,
+          "title": "美少女的謊言",
+          "media_type": "tv"
+        },
+        {
+          "id": 3475,
+          "title": "拉字至上",
+          "media_type": "tv"
+        },
+        {
+          "id": 95259,
+          "title": "爭歧鬥豔",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/291507"
+    },
+    {
+      "uid": "tv_254630",
+      "tmdb_id": 254630,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "12 12 12",
+      "original_title": "12 12 12",
+      "year": "2026",
+      "release_date": "2026-11-12",
+      "length_label": "1 季 / 8 集",
+      "genres": [
+        "动作冒险",
+        "犯罪",
+        "剧情"
+      ],
+      "rating": 6.2,
+      "vote_count": 66,
+      "popularity": 49.6,
+      "overview": "一場搶案需要12個月策劃，12小時執行，而竊賊若在12天內沒有落網，就再也抓不到了。故事跨越三條緊張刺激的時間線，一名聯調局探員與一名職業罪犯在歐洲展開一場致命的貓捉老鼠追逐戰。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/8q6BvFQuKM1Rud4E9NQDaMGy9EL.jpg",
+      "tw_flatrate": [
+        "Apple TV"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "杜迪·艾波頓",
+        "Jim Keeble"
+      ],
+      "cast": [
+        "安東尼·麥基",
+        "傑米·道南",
+        "傑克·凱西",
+        "Agathe Rousselle"
+      ],
+      "related": [
+        {
+          "id": 156902,
+          "title": "萬花筒",
+          "media_type": "tv"
+        },
+        {
+          "id": 278624,
+          "title": "幸運女神",
+          "media_type": "tv"
+        },
+        {
+          "id": 225385,
+          "title": "黑鴿",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/254630"
+    },
+    {
+      "uid": "tv_213375",
+      "tmdb_id": 213375,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "幻視任務",
+      "original_title": "VisionQuest",
+      "year": "2026",
+      "release_date": "2026-10-13",
+      "length_label": "1 季 / 8 集",
+      "genres": [
+        "Sci-Fi & Fantasy",
+        "剧情"
+      ],
+      "rating": 8.1,
+      "vote_count": 690,
+      "popularity": 49.6,
+      "overview": "重啟後的幻視為了逃避那些企圖將他武器化的人，而躲了起來。為了尋求全新的存在意義，他諮詢植入於自己程式中的AI人格，包括星期五、伊迪絲、老賈，以及惡名昭彰的奧創。然而，針對他的一筆高額賞金終結了他低調的生活，迫使他與湯瑪斯雪帕德一起踏上逃亡之路——這個神秘的少年可能是幻視轉世重生的兒子。在躲避追捕的過程中，幻視必須面對自己的本質、抵抗奧創的影響，並解開身邊年輕同伴的謎團，才能存活下去。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/wG8FByKU1I9UCCP4fOXgm8BFYyI.jpg",
+      "tw_flatrate": [
+        "Disney Plus"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "Terry Matalas"
+      ],
+      "cast": [
+        "保羅·貝特尼",
+        "詹姆斯·史派德",
+        "Ruaridh Mollica",
+        "Todd Stashwick"
+      ],
+      "related": [
+        {
+          "id": 69629,
+          "title": "變種天賦",
+          "media_type": "tv"
+        },
+        {
+          "id": 95057,
+          "title": "超人與露易絲",
+          "media_type": "tv"
+        },
+        {
+          "id": 88396,
+          "title": "獵鷹與酷寒戰士",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/213375"
+    },
+    {
+      "uid": "movie_1562642",
+      "tmdb_id": 1562642,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "鬼影殺神",
+      "original_title": "Ghost Soldier",
+      "year": "2026",
+      "release_date": "2026-11-04",
+      "length_label": "90 分鐘",
+      "genres": [
+        "动作",
+        "惊悚"
+      ],
+      "rating": 8.3,
+      "vote_count": 69,
+      "popularity": 49.3,
+      "overview": "前美國陸軍特種兵、現為武器設計師的亨利·「菲茲」·菲茲傑拉德（Henry \"Fitz\" Fitzgerald）為了保護懷俄明州的鄰居與家園，挺身對抗試圖侵占土地、推行陰謀的企業與傭兵勢力。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/yp4fKJFjXZDBNPgFhmxlNTXhRtm.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "William Eubank"
+      ],
+      "cast": [
+        "吉姆·卡維佐",
+        "Cameron Gayden",
+        "Olivia Thirlby",
+        "希亞·溫漢"
+      ],
+      "related": [
+        {
+          "id": 1371151,
+          "title": "脫離罪惡",
+          "media_type": "movie"
+        },
+        {
+          "id": 9268,
+          "title": "魔鬼毀滅者",
+          "media_type": "movie"
+        },
+        {
+          "id": 347375,
+          "title": "拳力逃脫",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1562642"
+    },
+    {
+      "uid": "tv_64840",
+      "tmdb_id": 64840,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "信號",
+      "original_title": "시그널",
+      "year": "2016",
+      "release_date": "2016-01-22",
+      "length_label": "2 季 / 24 集",
+      "genres": [
+        "犯罪",
+        "悬疑",
+        "Sci-Fi & Fantasy"
+      ],
+      "rating": 8.1,
+      "vote_count": 219,
+      "popularity": 44.9,
+      "overview": "生活在 2015 年的犯罪側寫師透過超越時空的對講機，與來自 1989 年的刑警聯繫，並肩打擊犯罪及不公不義。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/8vhAKC6Mkn6NAYtShaJvdDLvfWb.jpg",
+      "tw_flatrate": [
+        "Netflix",
+        "Amazon Prime Video",
+        "Tencent Video",
+        "HBO Max"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "김은희",
+        "김원석"
+      ],
+      "cast": [
+        "李帝勳",
+        "金憓秀",
+        "趙震雄",
+        "安宰弘"
+      ],
+      "related": [
+        {
+          "id": 99480,
+          "title": "模範刑警",
+          "media_type": "tv"
+        },
+        {
+          "id": 116612,
+          "title": "怪物",
+          "media_type": "tv"
+        },
+        {
+          "id": 155226,
+          "title": "黑話律師",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/64840"
+    },
+    {
+      "uid": "tv_284200",
+      "tmdb_id": 284200,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "新聊齋",
+      "original_title": "新聊斋",
+      "year": "2026",
+      "release_date": "2026-12-16",
+      "length_label": "1 季 / 40 集",
+      "genres": [
+        "剧情",
+        "Sci-Fi & Fantasy"
+      ],
+      "rating": 7.8,
+      "vote_count": 6,
+      "popularity": 40.0,
+      "overview": "嚮往人間的異瞳白狐喜悅，意外化為人形，與背負詛咒的捉妖師夏飛雪相遇。兩人從敵對到結伴同行，歷經畫皮換顏、紙人還魂、陰間換心、蘭若情劫等事件，揭開人妖間的愛恨糾葛。在生死考驗中，夏飛雪被喜悅的善良打動，兩人暗生情愫。然而，隨著喜悅身世揭曉，兩大家族的百年恩怨浮出水面，讓這段情緣面臨抉擇。當宿命詛咒與真心衝突，他們能否打破世代仇恨，攜手守護彼此？",
+      "poster_url": "https://image.tmdb.org/t/p/w500/dng0wh3j1DgTc6YCdCnNd4oxnmu.jpg",
+      "tw_flatrate": [
+        "Disney Plus",
+        "Tencent Video"
+      ],
+      "tw_rent": [],
+      "directors": [
+        "沙维琪"
+      ],
+      "cast": [
+        "張淼怡",
+        "Chang Huasen"
+      ],
+      "related": [
+        {
+          "id": 63011,
+          "title": "花千骨",
+          "media_type": "tv"
+        },
+        {
+          "id": 239389,
+          "title": "大夢歸離",
+          "media_type": "tv"
+        },
+        {
+          "id": 79611,
+          "title": "聖女魔咒",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/284200"
+    },
+    {
+      "uid": "movie_1579433",
+      "tmdb_id": 1579433,
+      "media_type": "movie",
+      "type_label": "電影",
+      "tw_title": "Cross：跨界任務 2",
+      "original_title": "크로스 2",
+      "year": "2026",
+      "release_date": "2026-12-25",
+      "length_label": "113 分鐘",
+      "genres": [
+        "动作",
+        "喜剧"
+      ],
+      "rating": 7.0,
+      "vote_count": 5,
+      "popularity": 40.0,
+      "overview": "生活看似恢復平靜，誰料曾是特務的家庭主夫與當刑警的愛妻又接到一項祕密任務：找回失落的朝鮮王室寶藏。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/948fNXU6uCO1SA2q7BMKVrzyYr8.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "이명훈"
+      ],
+      "cast": [
+        "黃晸玟",
+        "廉晶雅",
+        "鄭滿植",
+        "尹敬浩"
+      ],
+      "related": [
+        {
+          "id": 1002088,
+          "title": "Cross：跨界任務",
+          "media_type": "movie"
+        },
+        {
+          "id": 995926,
+          "title": "辣手警探2",
+          "media_type": "movie"
+        },
+        {
+          "id": 958263,
+          "title": "信徒 2",
+          "media_type": "movie"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/movie/1579433"
+    },
+    {
+      "uid": "tv_73223",
+      "tmdb_id": 73223,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "黑色五葉草",
+      "original_title": "ブラッククローバー",
+      "year": "2017",
+      "release_date": "2017-10-03",
+      "length_label": "2 季 / 196 集",
+      "genres": [
+        "动画",
+        "动作冒险",
+        "Sci-Fi & Fantasy"
+      ],
+      "rating": 8.5,
+      "vote_count": 2363,
+      "popularity": 33.8,
+      "overview": "描述在一個魔法等於一切的世界裡，身為孤兒的亞斯塔雖然天生就沒有魔力，但仍毫不怠懈地努力鍛鍊自己。他和同為孤兒的好友尤諾立志要一起競爭魔法帝的寶座。在魔法書授與儀式中，尤諾得到了傳說中的四葉魔導書，而亞斯塔則得到了反魔法的五葉魔導書。之後兩人還一起去參加魔法騎士團的入團考試，亞斯塔在歷經一番波折後，總算是成為「黑色暴牛騎士團」的一員……",
+      "poster_url": "https://image.tmdb.org/t/p/w500/5J7D0bA6fCFnrJeiCwJvR4TSeg5.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [],
+      "cast": [
+        "梶原岳人",
+        "島崎信長",
+        "優木加奈",
+        "諏訪部順一"
+      ],
+      "related": [
+        {
+          "id": 248947,
+          "title": "FAIRY TAIL 魔導少年百年任務",
+          "media_type": "tv"
+        },
+        {
+          "id": 26318,
+          "title": "秀逗魔導士",
+          "media_type": "tv"
+        },
+        {
+          "id": 46261,
+          "title": "FAIRY TAIL 魔導少年",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/73223"
+    },
+    {
+      "uid": "tv_302986",
+      "tmdb_id": 302986,
+      "media_type": "tv",
+      "type_label": "影集",
+      "tw_title": "重返你的球場",
+      "original_title": "너의 그라운드",
+      "year": "2026",
+      "release_date": "2026-12-25",
+      "length_label": "1 季 / 10 集",
+      "genres": [
+        "剧情"
+      ],
+      "rating": 0.0,
+      "vote_count": 0,
+      "popularity": 4.8,
+      "overview": "重返你的球場: 闊別高中13年後，成為棒球選手與運動員經理人的二人於體壇重逢，並肩走出過往陰霾。",
+      "poster_url": "https://image.tmdb.org/t/p/w500/ly9rEfthOfaQQ5T97SxSMw9tJc1.jpg",
+      "tw_flatrate": [],
+      "tw_rent": [],
+      "directors": [
+        "李尚燁"
+      ],
+      "cast": [
+        "韓孝周",
+        "孔明",
+        "盛駿",
+        "金信祿"
+      ],
+      "related": [
+        {
+          "id": 256711,
+          "title": "王牌律師：造雨人",
+          "media_type": "tv"
+        },
+        {
+          "id": 62823,
+          "title": "驚聲尖叫",
+          "media_type": "tv"
+        },
+        {
+          "id": 254474,
+          "title": "度華年",
+          "media_type": "tv"
+        }
+      ],
+      "tmdb_url": "https://www.themoviedb.org/tv/302986"
+    }
+  ]
+}
