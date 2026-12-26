@@ -21,10 +21,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Fetch latest TMDB Taiwan data
+      - name: Fetch TMDB data & AI insights
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: python fetch_tmdb.py
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 fetch_tmdb.py
 
       - name: Commit updated data if changed
         run: |
