@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>觀影戰情室 V6（全家免 Key 完整版）</title>
+  <title>觀影戰情室 V6.2（封版完整版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
@@ -29,7 +29,7 @@
     <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-2.5 space-y-2.5">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室 <span class="text-amber-400">V6</span></h1>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室 <span class="text-amber-400">V6.2</span></h1>
           <p id="updatedMeta" class="text-[11px] sm:text-xs text-slate-400 leading-snug">正在讀取最新自動片庫…</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -80,6 +80,7 @@
           <p class="text-[10px] text-slate-400">評星時順手寫 3～5 字心得（如「節奏緊」「太拖」），AI 推薦命中率會大幅提升。</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnLastAiRec" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">上次推薦</button>
           <button type="button" id="btnAiDeepRec" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-fuchsia-500 text-slate-950 hover:bg-fuchsia-400 transition">AI 深度推薦 6 部</button>
         </div>
       </div>
@@ -244,7 +245,7 @@
           { rank: 9, twTitle: 'MIB星際戰警', originalTitle: 'Men in Black', genre: '科幻 / 喜劇', hook: '經典外星人治安喜劇，機密組織探員低調處理地球上的外星訪客與星際危機。' },
           { rank: 10, twTitle: '享受吧！一個人的旅行', originalTitle: 'Eat Pray Love', genre: '劇情 / 愛情', hook: '改編自暢銷回憶錄，女主角走出婚姻低谷並展開橫跨三國的自我探索之旅。' }
         ],
-        note: '註：此為 Apple TV「訂閱串流榜」（非另行租片／購片之 Apple TV Store 榜單）。《人生切割術》與《外放特務組》已收錄至精選片庫，可直接點擊開啟深挖卡片。',
+        note: '註：此為 Apple TV「訂閱串流榜」（非另行租片／購片之 Apple TV Store 榜單）。《人生切割術》與《外放特務組》已收錄至推薦片庫，可直接點擊開啟深挖卡片。',
         sources: [
           { label: 'FlixPatrol Taiwan (2026-12-25)', url: 'https://flixpatrol.com/top10/streaming/taiwan/2026-12-25/' },
           { label: 'Apple TV 台灣《12 12 12》', url: 'https://tv.apple.com/tw/show/12-12-12/umc.cmc.2xeasogpeiwbaegczytrdg1uh' },
@@ -626,8 +627,19 @@
       const list = getFilteredAuto();
       const recHint = autoFilter.pill === '為你推薦' ? (buildTasteProfile().liked.length ? '｜已排除已看完／進行中／已評星' : '｜尚未評星，先顯示高分熱門') : '';
       document.getElementById('autoCount').textContent = autoFilter.pill === '為你推薦' ? `為你推薦 ${list.length} 部${recHint}` : `共 ${list.length} 部（總片庫 ${autoItems.length} 部）`;
+      const extraSaved = [];
+      if (['想看', '進行中', '已看完'].includes(autoFilter.pill) && !autoFilter.tag) {
+        const q = autoFilter.q.trim().toLowerCase();
+        Object.keys(state.notes || {}).forEach(uid => {
+          if (!uid.startsWith('chart_') && !uid.startsWith('airec_')) return;
+          const n = state.notes[uid];
+          if (!n || n.status !== autoFilter.pill || !n.meta || !n.meta.title) return;
+          if (q && !(n.meta.title + ' ' + (n.meta.original_title || '')).toLowerCase().includes(q)) return;
+          extraSaved.push({ uid, n, m: n.meta });
+        });
+      }
       const grid = document.getElementById('autoGrid');
-      if (!list.length) {
+      if (!list.length && !extraSaved.length) {
         grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-[#0F172A] border border-slate-800 rounded-2xl">找不到符合條件的作品，試試切換平台或清除篩選。</div>`;
         return;
       }
@@ -655,7 +667,20 @@
             </div>
           </article>
         `;
-      }).join('');
+      }).join('') + extraSaved.map(({ uid, n, m }) => `
+        <article data-open-extra="${esc(uid)}" class="cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl overflow-hidden transition flex flex-col justify-between p-3 gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/90 text-slate-950 text-[10px] font-black">${esc(n.status)}</span>
+              <span class="text-[10px] text-slate-400">${m.kind === 'chart' ? 'Top 10' : 'AI 推薦'}</span>
+            </div>
+            <h3 class="text-sm font-bold text-white line-clamp-2 leading-snug">${esc(m.title)}</h3>
+            <p class="text-[11px] text-slate-400 italic truncate">${esc(m.original_title || '')}</p>
+            <p class="text-[11px] text-slate-300 line-clamp-3 leading-relaxed">${esc(m.why || m.hook || '')}</p>
+          </div>
+          <p class="text-[10px] text-slate-400 truncate">${esc(m.typeLabel || '')}${m.platform ? ` · ${esc(m.platform)}` : ''}${n.rating ? ` · ${n.rating}★` : ''}</p>
+        </article>
+      `).join('');
     }
 
     document.getElementById('platformPills').addEventListener('click', e => {
@@ -686,6 +711,19 @@
       renderAutoGrid();
     });
     document.getElementById('autoGrid').addEventListener('click', e => {
+      const extra = e.target.closest('[data-open-extra]');
+      if (extra) {
+        const uid = extra.dataset.openExtra;
+        const n = state.notes[uid];
+        if (!n || !n.meta) return;
+        const m = n.meta;
+        if (m.kind === 'airec') {
+          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con });
+        } else {
+          openChartModal({ twTitle: m.title, originalTitle: m.original_title, genre: m.genre, hook: m.hook, url: m.url, rank: m.rank });
+        }
+        return;
+      }
       const card = e.target.closest('[data-open-auto]');
       if (!card) return;
       const item = autoItems.find(x => x.uid === card.dataset.openAuto);
@@ -768,6 +806,7 @@
 
       const uid = 'chart_' + chartPlatform + '_' + chartType + '_' + r.rank;
       const n = getNote(uid);
+      n.meta = { kind: 'chart', title: r.twTitle, original_title: r.originalTitle || '', genre: r.genre || '', hook: r.hook || '', url: r.url || '', platform: chartPlatform, typeLabel: tLabel, rank: r.rank };
       const sq = encodeURIComponent(r.originalTitle || r.twTitle);
       const html = `
         <div class="pr-6 space-y-1.5">
@@ -1152,6 +1191,16 @@
     }
 
     function openAiKeyModal() {
+      if (AI_PROXY_URL && AI_PROXY_URL.trim()) {
+        openUtil('AI 連線狀態', `
+          <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/35 p-3 text-xs text-emerald-200 leading-relaxed space-y-1">
+            <p class="font-bold">已透過 Cloudflare Worker 安全連線</p>
+            <p class="text-slate-300">你的 Gemini API Key 已加密保存在伺服器端，<b>你與所有家人打開網址都免填 Key</b>，直接按「AI 深度推薦 6 部」即可使用。</p>
+          </div>
+          <p class="text-[10px] text-slate-400 break-all">代理網址：${esc(AI_PROXY_URL)}</p>
+        `);
+        return;
+      }
       const existing = getLocalAiKey();
       openUtil('🔑 本機 Gemini AI Key 設定', `
         <p class="text-slate-300 leading-relaxed">只存在你<b>這支手機瀏覽器的 localStorage</b>，不會上傳 GitHub，別人打開你的公開網址也看不到。填一次之後，點「<b>AI 深度推薦 6 部</b>」就會直接跳出推薦卡片，不用再複製貼上指令。</p>
@@ -1270,51 +1319,204 @@
       }
 
       if (!recs) {
+        const usingProxy = !!(AI_PROXY_URL && AI_PROXY_URL.trim());
         openUtil('AI 推薦暫時失敗', `
-          <p class="text-rose-300 text-xs">呼叫 AI 服務失敗（${esc(lastErr)}）。</p>
+          <p class="text-rose-300 text-xs">呼叫 AI 服務失敗（${esc(lastErr)}）。${lastErr.includes('503') ? '（Google 免費伺服器暫時忙碌，等幾秒再試一次通常就會過）' : ''}</p>
           <div class="flex gap-2">
-            <button type="button" id="btnRetrySetKey" class="flex-1 py-2 rounded-xl text-xs font-bold bg-fuchsia-500 text-slate-950">檢查本機 Key</button>
+            <button type="button" id="btnRetryAction" class="flex-1 py-2 rounded-xl text-xs font-bold bg-fuchsia-500 text-slate-950">${usingProxy ? '再試一次' : '檢查本機 Key'}</button>
             <button type="button" id="btnErrCopyTaste" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600">改用複製指令</button>
           </div>
         `);
-        document.getElementById('btnRetrySetKey').addEventListener('click', openAiKeyModal);
+        document.getElementById('btnRetryAction').addEventListener('click', () => {
+          if (usingProxy) runAiDeepRecommendation();
+          else openAiKeyModal();
+        });
         document.getElementById('btnErrCopyTaste').addEventListener('click', () => copyText(lines.join('\n\n'), '已複製推薦指令'));
         return;
       }
 
-      openUtil('AI 深度推薦（依你的評星＋心得）', `
-        <div class="max-h-[65vh] overflow-y-auto space-y-2.5 pr-1">
-          ${recs.map(r => {
-            const sq = encodeURIComponent(r.original_title || r.title || '');
-            return `
-              <div class="rounded-xl bg-[#080E1A] border border-slate-700/80 p-3 space-y-1.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 class="text-sm font-black text-white">${esc(r.title)} <span class="text-[11px] font-normal text-slate-400">${esc(r.year || '')}</span></h4>
-                    <p class="text-[10px] text-slate-400 italic">${esc(r.original_title || '')} · ${esc(r.type || '')} · ${esc(r.platform || '待確認')}</p>
-                  </div>
-                </div>
-                <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(r.why || '')}</p>
-                <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(r.con || '')}</p>
-                <div class="flex flex-wrap gap-2 pt-1 text-[10px]">
-                  <a href="https://www.imdb.com/find/?q=${sq}" target="_blank" rel="noopener" class="text-amber-300 hover:underline">IMDb ↗</a>
-                  <a href="https://www.rottentomatoes.com/search?search=${sq}" target="_blank" rel="noopener" class="text-rose-300 hover:underline">爛番茄 ↗</a>
-                  <a href="https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(r.title || '')}" target="_blank" rel="noopener" class="text-emerald-300 hover:underline">豆瓣 ↗</a>
-                  <a href="https://www.youtube.com/results?search_query=${encodeURIComponent((r.title || '') + ' 預告片')}" target="_blank" rel="noopener" class="text-red-300 hover:underline">預告片 ▶</a>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-        <p class="text-[10px] text-slate-400">平台與可看性請以 IMDb／串流平台頁面為準；評星時寫幾字心得會讓下次推薦更準。</p>
-      `);
+      lastAiRecs = recs;
+      lastAiSig = getCurrentTasteSignature();
+      saveLastAiRecs();
+      updateLastAiRecBtn();
+      showLastAiRecsModal();
     }
+
+    const LAST_AI_RECS_KEY = 'watchlist_last_ai_recs_v1';
+    let lastAiRecs = [];
+    let lastAiSig = '';
+
+    function getCurrentTasteSignature() {
+      const pairs = Object.keys(state.notes || {})
+        .sort()
+        .map(k => {
+          const n = state.notes[k] || {};
+          if (!n.rating && !n.note && n.status !== '進行中') return '';
+          return `${k}:${n.rating || 0}:${n.status || ''}:${(n.note || '').trim()}`;
+        })
+        .filter(Boolean);
+      return pairs.join('|');
+    }
+
+    function loadLastAiRecs() {
+      try {
+        const raw = localStorage.getItem(LAST_AI_RECS_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p && Array.isArray(p.recs)) {
+          lastAiRecs = p.recs;
+          lastAiSig = String(p.sig || '');
+        }
+      } catch (e) {}
+    }
+
+    function saveLastAiRecs() {
+      try {
+        localStorage.setItem(LAST_AI_RECS_KEY, JSON.stringify({ recs: lastAiRecs, sig: lastAiSig }));
+      } catch (e) {}
+    }
+
+    function updateLastAiRecBtn() {
+      const b = document.getElementById('btnLastAiRec');
+      if (!b) return;
+      if (lastAiRecs.length) b.classList.remove('hidden');
+      else b.classList.add('hidden');
+    }
+    loadLastAiRecs();
+
+    function openAiRecModal(r) {
+      const matchAuto = findAutoMatchByTitle(r.title, r.original_title);
+      if (matchAuto) {
+        document.getElementById('utilModal').classList.add('hidden');
+        openAutoModal(matchAuto);
+        return;
+      }
+      const slug = (r.original_title || r.title || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '_').slice(0, 40);
+      const uid = 'airec_' + slug;
+      const n = getNote(uid);
+      n.meta = { kind: 'airec', title: r.title, original_title: r.original_title || '', year: r.year || '', typeLabel: r.type || '作品', platform: r.platform || '平台待確認', why: r.why || '', con: r.con || '' };
+      const sq = encodeURIComponent(r.original_title || r.title || '');
+      const tLabel = r.type || '作品';
+
+      document.getElementById('utilModal').classList.add('hidden');
+      const html = `
+        <div class="pr-6 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnBackToAiRecs" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] text-slate-200 hover:bg-slate-700">← 回 AI 推薦清單</button>
+            <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 text-[10px] font-bold">AI 推薦</span>
+          </div>
+          <h2 class="text-xl font-black text-white">${esc(r.title)} <span class="text-sm font-normal text-slate-400">${esc(r.year || '')}</span></h2>
+          <p class="text-xs text-slate-400 italic">${esc(r.original_title || '')} · ${esc(tLabel)} · ${esc(r.platform || '平台待確認')}</p>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <a href="https://www.imdb.com/find/?q=${sq}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">IMDb ↗</a>
+          <a href="https://www.rottentomatoes.com/search?search=${sq}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">爛番茄 ↗</a>
+          <a href="https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(r.title || '')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">豆瓣 ↗</a>
+          <a href="https://www.youtube.com/results?search_query=${encodeURIComponent((r.title || '') + ' 預告片')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-500/40">預告片 ▶</a>
+        </div>
+
+        <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5 text-xs">
+          <p class="text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推這部：</span>${esc(r.why || '')}</p>
+          <p class="text-rose-200 leading-relaxed"><span class="font-bold">誠實勸退點：</span>${esc(r.con || '')}</p>
+        </div>
+
+        ${trackingBarHtml(uid, n)}
+
+        <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-black text-indigo-200">想查 Threads 真實風評與冷知識？</h4>
+              <p class="text-[10px] text-slate-400">一鍵複製指令問 Muse／Gemini，回來貼上即可永久保存在這張卡片裡。</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnCopyMuseAiRec" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500 text-white hover:bg-indigo-400">複製指令問 Muse</button>
+              <button type="button" id="btnToggleAiRecEdit" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">${n.customInfo ? '編輯補充' : '貼上補充'}</button>
+            </div>
+          </div>
+          ${n.customInfo ? `<div class="rounded-lg bg-[#080E1A] border border-slate-700/80 p-2.5 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${esc(n.customInfo)}</div>` : ''}
+          <div id="aiRecEditBox" class="hidden space-y-2">
+            <textarea id="aiRecInfoTextarea" rows="5" placeholder="把 Muse 或 Gemini 回覆的「評分／勸退點／冷知識」貼在這裡…" class="w-full bg-[#080E1A] border border-slate-600 rounded-lg p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400">${esc(n.customInfo || '')}</textarea>
+            <div class="flex justify-end">
+              <button type="button" id="btnSaveAiRecInfo" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400">儲存到這部片</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('detailModal').classList.remove('hidden');
+
+      bindTrackingEvents(uid, () => openAiRecModal(r));
+      document.getElementById('btnBackToAiRecs').addEventListener('click', () => {
+        closeModal();
+        showLastAiRecsModal();
+      });
+      document.getElementById('btnCopyMuseAiRec').addEventListener('click', () => {
+        copyText(buildMusePrompt(r.title, r.original_title, r.year, tLabel), '已複製去識別查詢指令，可貼給 Muse／Gemini');
+      });
+      document.getElementById('btnToggleAiRecEdit').addEventListener('click', () => {
+        document.getElementById('aiRecEditBox').classList.toggle('hidden');
+      });
+      document.getElementById('btnSaveAiRecInfo').addEventListener('click', () => {
+        getNote(uid).customInfo = document.getElementById('aiRecInfoTextarea').value.trim();
+        saveState();
+        toast('已儲存到這部片');
+        openAiRecModal(r);
+      });
+    }
+
+    function showLastAiRecsModal() {
+      if (!lastAiRecs.length) return;
+      const isStale = lastAiSig && lastAiSig !== getCurrentTasteSignature();
+      openUtil('AI 深度推薦（點片名可開詳情）', `
+        ${isStale ? `
+          <div class="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-amber-200">
+            <span>你已更新評星／心得，點右側套用最新口味</span>
+            <button type="button" id="btnRefreshAiRecs" class="px-2 py-1 rounded bg-amber-500 text-slate-950 font-bold shrink-0">重新推薦</button>
+          </div>
+        ` : ''}
+        <div id="aiRecCardsWrap" class="max-h-[60vh] overflow-y-auto space-y-2.5 pr-1">
+          ${lastAiRecs.map((r, idx) => `
+            <article data-open-airec="${idx}" class="cursor-pointer rounded-xl bg-[#080E1A] border border-slate-700/80 hover:border-fuchsia-400/70 p-3 space-y-1.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h4 class="text-sm font-black text-white">${esc(r.title)} <span class="text-[11px] font-normal text-slate-400">${esc(r.year || '')}</span></h4>
+                  <p class="text-[10px] text-slate-400 italic">${esc(r.original_title || '')} · ${esc(r.type || '')} · ${esc(r.platform || '待確認')}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 text-[10px] font-bold shrink-0">看詳情 →</span>
+              </div>
+              <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(r.why || '')}</p>
+              <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(r.con || '')}</p>
+            </article>
+          `).join('')}
+        </div>
+        <p class="text-[10px] text-slate-400">點任一卡片即可查看 IMDb／爛番茄／豆瓣／預告片、紀錄想看與評星。</p>
+      `);
+      const rfBtn = document.getElementById('btnRefreshAiRecs');
+      if (rfBtn) rfBtn.addEventListener('click', runAiDeepRecommendation);
+      document.getElementById('aiRecCardsWrap').addEventListener('click', e => {
+        const card = e.target.closest('[data-open-airec]');
+        if (!card) return;
+        const item = lastAiRecs[parseInt(card.dataset.openAirec, 10)];
+        if (item) openAiRecModal(item);
+      });
+    }
+
 
     const aiBtn = document.getElementById('btnAiKey');
     if (AI_PROXY_URL && AI_PROXY_URL.trim()) { aiBtn.textContent = 'AI 已連線'; aiBtn.className = 'px-2 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'; }
     aiBtn.addEventListener('click', openAiKeyModal);
     const btnDeep = document.getElementById('btnAiDeepRec');
     if (btnDeep) btnDeep.addEventListener('click', runAiDeepRecommendation);
+    const btnLastRec = document.getElementById('btnLastAiRec');
+    if (btnLastRec) btnLastRec.addEventListener('click', showLastAiRecsModal);
+    updateLastAiRecBtn();
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        document.getElementById('detailModal').classList.add('hidden');
+        document.getElementById('utilModal').classList.add('hidden');
+      }
+    });
 
     // ==================== BOOT ====================
     async function boot() {
@@ -1330,7 +1532,7 @@
           `最後更新：${data.updated_at || '未知'}｜共 ${autoItems.length} 部（AI 已補 ${aiCnt} 部）`;
         renderAutoGrid();
       } catch (err) {
-        document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（可先切換看精選深挖與三平台 Top 10）';
+        document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（可先切換看推薦深挖與三平台 Top 10）';
         const msg = document.getElementById('autoStatusMsg');
         msg.classList.remove('hidden');
         msg.innerHTML = '無法讀取 <code>data/watchlist.json</code>（' + esc(err.message) + '）。若剛上傳檔案，請先確認 GitHub Actions 的 <b>Auto Update Watchlist</b> 已執行成功，並重新整理頁面。';
