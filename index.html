@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自動更新觀影戰情室｜台灣串流片單</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      background-color: #090D16;
+      color: #E2E8F0;
+      font-family: "Inter", "Noto Sans TC", system-ui, sans-serif;
+    }
+    .pill-active {
+      background: #F59E0B;
+      color: #0B0F17;
+      border-color: #F59E0B;
+      font-weight: 700;
+    }
+    .card-hover { transition: transform 0.18s ease, border-color 0.18s ease; }
+    .card-hover:hover { transform: translateY(-2px); border-color: rgba(245, 158, 11, 0.45); }
+    .modal-bg { background: rgba(5, 8, 15, 0.82); backdrop-filter: blur(8px); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#090D16]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-extrabold text-white tracking-tight">自動更新觀影戰情室</h1>
+        <p id="updatedMeta" class="text-[11px] text-slate-400">正在讀取最新片單資料…</p>
+      </div>
+      <div class="text-[11px] text-slate-500">資料來源：TMDB API（台灣繁中）｜筆記僅存本機</div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <section class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="searchInput" type="text" placeholder="搜尋片名、原文、導演、演員、類型或簡介…"
+          class="flex-1 px-4 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        <select id="sortSelect" class="px-3 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-500">
+          <option value="popularity">熱門度優先</option>
+          <option value="rating">TMDB 評分高到低</option>
+          <option value="year">年份新到舊</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="platformPills"></div>
+      <div class="flex flex-wrap gap-1.5 items-center justify-between">
+        <div class="flex flex-wrap gap-1.5" id="typePills"></div>
+        <button id="btnClearTag" type="button" class="hidden text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40"></button>
+      </div>
+    </section>
+
+    <div id="statusMsg" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm text-amber-200 leading-relaxed"></div>
+
+    <p id="resultCount" class="text-xs text-slate-400"></p>
+    <section id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
+  </main>
+
+  <div id="modal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-3">
+    <div class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl">
+      <button id="btnCloseModal" type="button" class="sticky top-3 float-right mr-3 w-8 h-8 rounded-full bg-slate-900 border border-slate-600 text-slate-200 hover:bg-slate-800">✕</button>
+      <div id="modalBody" class="clear-both p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold shadow-lg"></div>
+
+  <script>
+    const STORE_KEY = 'auto_watchlist_notes_v1';
+    let allItems = [];
+    let state = { search: '', platform: '全部', type: '全部', sort: 'popularity', tag: '', notes: {}, activeUid: null };
+
+    try { state.notes = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { state.notes = {}; }
+    function saveNotes() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.notes)); } catch (e) {} }
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(window.__t); window.__t = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function copyMusePrompt(item) {
+      const prompt = `請幫我查一下台灣觀眾對《${item.tw_title}》（${item.original_title}，${item.year}）的真實評價，特別聚焦 Threads 或公開影評的「優點」與「2 個誠實勸退點」，以及有沒有適合無雷先知道的小彩蛋。若資料不足請直接標註待確認。`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(prompt).then(() => toast('已複製給 Muse 的去識別化詢問指令')).catch(() => fallbackCopy(prompt));
+      } else { fallbackCopy(prompt); }
+    }
+    function fallbackCopy(txt) {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('已複製給 Muse 的指令'); } catch (e) { toast('請手動複製'); }
+      document.body.removeChild(ta);
+    }
+
+    function renderFilters() {
+      const platforms = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+'];
+      document.getElementById('platformPills').innerHTML = platforms.map(p =>
+        `<button type="button" data-p="${esc(p)}" class="px-2.5 py-1 rounded-full text-xs border transition ${state.platform === p ? 'pill-active' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(p)}</button>`
+      ).join('');
+      const types = ['全部', '電影', '影集'];
+      document.getElementById('typePills').innerHTML = types.map(t =>
+        `<button type="button" data-t="${esc(t)}" class="px-2.5 py-1 rounded-full text-xs border transition ${state.type === t ? 'pill-active' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(t)}</button>` ).join(''); const tagBtn = document.getElementById('btnClearTag'); if (state.tag) { tagBtn.classList.remove('hidden'); tagBtn.textContent = `人名：${state.tag} ✕`;
+      } else { tagBtn.classList.add('hidden'); }
+    }
+
+    function getFiltered() {
+      const q = state.search.trim().toLowerCase();
+      return allItems.filter(it => {
+        if (state.type !== '全部' && it.type_label !== state.type) return false;
+        if (state.platform !== '全部') {
+          const hit = (it.tw_flatrate || []).some(p => p.toLowerCase().includes(state.platform.toLowerCase()));
+          if (!hit) return false;
+        }
+        if (state.tag && !(it.directors || []).includes(state.tag) && !(it.cast || []).includes(state.tag)) return false;
+        if (q) {
+          const hay = [it.tw_title, it.original_title, it.overview, ...(it.genres||[]), ...(it.directors||[]), ...(it.cast||[])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        if (state.sort === 'rating') return (b.rating || 0) - (a.rating || 0);
+        if (state.sort === 'year') return String(b.year).localeCompare(String(a.year));
+        return (b.popularity || 0) - (a.popularity || 0);
+      });
+    }
+
+    function renderGrid() {
+      const list = getFiltered();
+      document.getElementById('resultCount').textContent = `顯示 ${list.length} /${allItems.length} 部作品`;
+      document.getElementById('grid').innerHTML = list.map(it => {
+        const note = state.notes[it.uid] || {};
+        const badges = (it.tw_flatrate || []).slice(0, 2).map(p =>
+          `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">${esc(p)}</span>`
+        ).join('');
+        return `
+          <article data-uid="${esc(it.uid)}" class="card-hover cursor-pointer rounded-2xl bg-[#131B2A] border border-slate-800 overflow-hidden flex flex-col">
+            <div class="aspect-[2/3] bg-slate-900 relative overflow-hidden">
+              ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" loading="lazy" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-600 text-xs">無海報</div>`}
+              <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/80 text-amber-400 border border-amber-500/40">★ ${it.rating \vert{}\vert{} 'N/A'}</span>${note.status ? `<span class="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/90 text-slate-950">${esc(note.status)}</span>` : ''}
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col gap-1.5">
+              <div class="flex flex-wrap gap-1">${badges}</div>
+              <h2 class="text-sm font-bold text-white leading-snug">${esc(it.tw_title)}</h2>
+              <p class="text-[11px] text-slate-400">${esc(it.type_label)} · ${esc(it.year)} ·${esc(it.length_label)}</p>
+              <p class="text-[11px] text-slate-400 line-clamp-2 mt-1">${esc(it.overview)}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openModal(uid) {
+      const it = allItems.find(x => x.uid === uid);
+      if (!it) return;
+      state.activeUid = uid;
+      const note = state.notes[uid] || { status: '', memo: '' };
+      document.getElementById('modalBody').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-4">
+          ${it.poster_url ? `<img src="${esc(it.poster_url)}" class="w-32 sm:w-40 rounded-xl object-cover shrink-0 border border-slate-700" alt="${esc(it.tw_title)}" />` : ''}
+          <div class="space-y-2 flex-1">
+            <div class="flex flex-wrap gap-1.5">
+              ${(it.tw_flatrate || []).map(p => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/35">${esc(p)}</span>`).join('') || '<span class="text-[11px] text-slate-500">台灣串流訂閱平台待確認</span>'}
+            </div>
+            <h2 class="text-xl font-black text-white">${esc(it.tw_title)}</h2>
+            <p class="text-xs text-slate-400 italic">${esc(it.original_title)} · ${esc(it.year)} ·${esc(it.length_label)}</p>
+            <p class="text-sm font-bold text-amber-400">TMDB ★ ${it.rating || 'N/A'} <span class="text-xs text-slate-500 font-normal">(${it.vote_count} 票)</span></p>
+            <p class="text-xs text-slate-300 leading-relaxed">${esc(it.overview)}</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            ${['想看', '進行中', '已看完'].map(s => `<button type="button" data-status="${s}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${note.status === s ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-900 text-slate-300 border-slate-700'}">${s}</button>`).join('')}
+            <button type="button" id="btnAskMuse" class="ml-auto px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 hover:bg-indigo-500/30">複製指令問 Muse 勸退點</button>
+          </div>
+          <input id="noteInput" type="text" value="${esc(note.memo || '')}" placeholder="一行私人筆記（存於本機瀏覽器）" class="w-full px-3 py-1.5 rounded-lg bg-[#090D16] border border-slate-700 text-xs text-white" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-[#0B111E] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-slate-200">導演 / 主創</p>
+            <div class="flex flex-wrap gap-1.5">${(it.directors||[]).map(n => `<button type="button" data-tag="${esc(n)}" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${esc(n)}</button>`).join('') || '<span class="text-slate-500">未知</span>'}</div>
+          </div>
+          <div class="rounded-xl bg-[#0B111E] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-slate-200">主演</p>
+            <div class="flex flex-wrap gap-1.5">${(it.cast||[]).map(n => `<button type="button" data-tag="${esc(n)}" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${esc(n)}</button>`).join('') || '<span class="text-slate-500">未知</span>'}</div>
+          </div>
+        </div>
+
+        ${(it.related && it.related.length) ? `
+          <div class="text-xs space-y-1.5">
+            <p class="font-bold text-slate-200">相關推薦</p>
+            <div class="flex flex-wrap gap-1.5">${it.related.map(r => `<span class="px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700">${esc(r.title)}</span>`).join('')}</div>
+          </div>
+        ` : ''}
+
+        <div class="pt-1 text-right">
