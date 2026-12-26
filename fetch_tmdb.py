@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-自動抓取 TMDB 台灣影劇/電影資料（V3 完整版），輸出 data/watchlist.json。
-新增：
-- 擴增至每類最多 40 部（總計約 80 部，優先覆蓋 Netflix / Apple TV / Max 台灣訂閱）
-- 自動抓取「同導演／主創的其他代表作」（最多 3 部，含快取減少 API 次數）
-- 自動抓取 YouTube 官方預告片連結（若 TMDB 有收錄）
+自動抓取 TMDB 台灣全面影劇/電影資料（V4 完整版），輸出 data/watchlist.json。
+特色：
+- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + 台灣主要訂閱平台 (Netflix / Apple TV / Max / Disney+ / Prime Video) + 高分經典
+- 每類上限 70 部（總計最多約 140 部）
+- 自動抓取 external_ids 產生精準 IMDb 直達網址 (imdb.com/title/tt...)
+- 自動抓取同導演／主創其他代表作（最多 3 部）
+- 自動抓取 YouTube 官方預告片連結
+- 自動區分 tw_flatrate（訂閱）、tw_rent（租借）
 只使用 Python 內建函式庫（不需 pip install）。
 """
 
@@ -17,7 +20,7 @@ from datetime import datetime, timezone, timedelta
 
 API_BASE = "https://api.themoviedb.org/3"
 TW_TZ = timezone(timedelta(hours=8))
-TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max")
+TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max", "disney", "amazon prime")
 _PERSON_CACHE: dict[int, list[dict]] = {}
 
 
@@ -26,7 +29,7 @@ def tmdb_get(path: str, api_key: str, params: dict | None = None, lang: str = "z
     if params:
         q.update(params)
     url = f"{API_BASE}{path}?{urllib.parse.urlencode(q)}"
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "WatchlistAuto/3.0"})
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "WatchlistAuto/4.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
@@ -105,6 +108,10 @@ def normalize_detail(api_key: str, media_type: str, raw: dict) -> dict:
     flatrate = [p.get("provider_name") for p in tw_wp.get("flatrate", []) if p.get("provider_name")]
     rent = [p.get("provider_name") for p in tw_wp.get("rent", []) if p.get("provider_name")]
 
+    ext = raw.get("external_ids", {}) or {}
+    imdb_id = raw.get("imdb_id") or ext.get("imdb_id") or ""
+    imdb_url = f"https://www.imdb.com/title/{imdb_id}/" if imdb_id else ""
+
     credits = raw.get("credits", {}) or {}
     director_objs = []
     if is_movie:
@@ -152,6 +159,8 @@ def normalize_detail(api_key: str, media_type: str, raw: dict) -> dict:
     return {
         "uid": f"{media_type}_{tid}",
         "tmdb_id": tid,
+        "imdb_id": imdb_id,
+        "imdb_url": imdb_url,
         "media_type": media_type,
         "type_label": "電影" if is_movie else "影集",
         "tw_title": title or original or "未命名",
@@ -178,25 +187,36 @@ def normalize_detail(api_key: str, media_type: str, raw: dict) -> dict:
     }
 
 
-def collect_items(api_key: str, max_per_type: int = 40) -> list[dict]:
+def add_ids(candidates: list[int], rows: list[dict]) -> None:
+    for row in rows or []:
+        tid = row.get("id")
+        if tid and tid not in candidates:
+            candidates.append(tid)
+
+
+def collect_items(api_key: str, max_per_type: int = 70) -> list[dict]:
     items_by_uid: dict[str, dict] = {}
     for media_type in ("tv", "movie"):
         candidates: list[int] = []
-        # 1. 每週熱門
-        for page in (1,):
-            try:
-                trending = tmdb_get(f"/trending/{media_type}/week", api_key, {"page": page})
-                for row in trending.get("results", []):
-                    if row.get("id") and row["id"] not in candidates:
-                        candidates.append(row["id"])
-            except Exception as exc:
-                print(f"[WARN] trending {media_type} failed: {exc}")
 
-        # 2. 台灣訂閱平台熱門（Netflix / Apple TV / Max）
+        # 1. 每週熱門趨勢
+        try:
+            add_ids(candidates, tmdb_get(f"/trending/{media_type}/week", api_key, {"page": 1}).get("results"))
+        except Exception as exc:
+            print(f"[WARN] trending {media_type} failed: {exc}")
+
+        # 2. 台灣院線熱映 / 播映中
+        ep = "/movie/now_playing" if media_type == "movie" else "/tv/on_the_air"
+        try:
+            add_ids(candidates, tmdb_get(ep, api_key, {"region": "TW", "page": 1}).get("results"))
+        except Exception as exc:
+            print(f"[WARN] {ep} failed: {exc}")
+
+        # 3. 台灣主要訂閱平台熱門 (Netflix / Apple TV / Max / Disney+ / Prime Video)
         providers = get_tw_providers(api_key, media_type)
         if providers:
             provider_ids = "|".join(str(p["id"]) for p in providers)
-            for page in (1, 2):
+            for page in (1, 2, 3):
                 try:
                     disc = tmdb_get(
                         f"/discover/{media_type}",
@@ -209,11 +229,15 @@ def collect_items(api_key: str, max_per_type: int = 40) -> list[dict]:
                             "page": page,
                         },
                     )
-                    for row in disc.get("results", []):
-                        if row.get("id") and row["id"] not in candidates:
-                            candidates.append(row["id"])
+                    add_ids(candidates, disc.get("results"))
                 except Exception as exc:
                     print(f"[WARN] discover {media_type} p{page} failed: {exc}")
+
+        # 4. 高分經典補齊
+        try:
+            add_ids(candidates, tmdb_get(f"/{media_type}/top_rated", api_key, {"region": "TW", "page": 1}).get("results"))
+        except Exception as exc:
+            print(f"[WARN] top_rated {media_type} failed: {exc}")
 
         added = 0
         for tid in candidates:
@@ -223,7 +247,7 @@ def collect_items(api_key: str, max_per_type: int = 40) -> list[dict]:
                 detail = tmdb_get(
                     f"/{media_type}/{tid}",
                     api_key,
-                    {"append_to_response": "credits,watch/providers,recommendations,similar,videos"},
+                    {"append_to_response": "credits,watch/providers,recommendations,similar,videos,external_ids"},
                 )
                 item = normalize_detail(api_key, media_type, detail)
                 items_by_uid[item["uid"]] = item
@@ -240,8 +264,8 @@ def main() -> int:
         print("[ERROR] Missing TMDB_API_KEY environment variable.", file=sys.stderr)
         return 1
 
-    print("[INFO] Fetching TMDB Taiwan data (V3)...")
-    items = collect_items(api_key, max_per_type=40)
+    print("[INFO] Fetching comprehensive TMDB Taiwan data (V4)...")
+    items = collect_items(api_key, max_per_type=70)
     os.makedirs("data", exist_ok=True)
     payload = {
         "updated_at": datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M UTC+8"),

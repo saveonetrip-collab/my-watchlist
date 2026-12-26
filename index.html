@@ -1,162 +1,146 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" class="dark">
+<html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>觀影戰情室 V3｜自動更新＋精選深挖＋三平台 Top 10</title>
+  <title>觀影戰情室 V4（全面自動片庫＋詳情一站式）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
-      background-color: #090D16;
+      background: #080E1A;
       color: #E2E8F0;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans TC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Inter", sans-serif;
     }
-    .pill-active { background: #F59E0B; color: #090D16; border-color: #F59E0B; font-weight: 700; }
-    .tab-active { background: rgba(245, 158, 11, 0.16); color: #FCD34D; border-color: rgba(245, 158, 11, 0.55); }
-    .card-hover { transition: transform 0.16s ease, border-color 0.16s ease; }
-    .card-hover:hover { transform: translateY(-2px); border-color: rgba(245, 158, 11, 0.45); }
-    .spoiler-blur { filter: blur(5px); user-select: none; pointer-events: none; transition: filter 0.22s ease; }
-    .modal-bg { background: rgba(5, 8, 15, 0.84); backdrop-filter: blur(8px); }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: #2D3B55; border-radius: 999px; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen antialiased">
-  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090D16]/95 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">觀影戰情室</h1>
-          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">V3 全功能版</span>
-        </div>
-        <p id="updatedMeta" class="text-[11px] text-slate-400">正在讀取自動更新片庫…</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button id="btnOpenPrompt" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35">
-          ＋擴充片單 <span id="qBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-950 font-bold">0</span>
-        </button>
-        <button id="btnOpenBackup" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">備份筆記</button>
-      </div>
-    </div>
+<body class="min-h-screen pb-14">
+  <!-- Diagnostic Error Banner -->
+  <div id="diagBanner" class="hidden fixed top-0 inset-x-0 z-[100] bg-rose-900/95 text-rose-100 text-xs px-4 py-2 border-b border-rose-500/50 break-words"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
-      <button type="button" data-main-tab="auto" class="tab-active shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition">🔄 自動更新片庫 <span id="autoTabCount" class="opacity-75"></span></button>
-      <button type="button" data-main-tab="curated" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900/70 text-slate-300">⭐ 精選深挖 (6)</button>
-      <button type="button" data-main-tab="charts" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900/70 text-slate-300">🔥 三平台 Top 10 (60)</button>
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-4 py-2 rounded-full bg-amber-500 text-slate-950 text-xs font-bold shadow-lg whitespace-nowrap"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#080E1A]/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-2.5 space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室 <span class="text-amber-400">V4</span></h1>
+          <p id="updatedMeta" class="text-[11px] sm:text-xs text-slate-400 truncate">正在讀取最新自動片庫…</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnExpandPrompt" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-500/30 transition">＋擴充片單</button>
+          <button type="button" id="btnBackup" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">備份筆記</button>
+        </div>
+      </div>
+
+      <!-- 3 Main Tabs -->
+      <nav class="grid grid-cols-3 gap-1.5 bg-[#0F172A] p-1 rounded-xl border border-slate-800">
+        <button type="button" data-tab="auto" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950">自動更新片庫</button>
+        <button type="button" data-tab="curated" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">精選深挖 (6)</button>
+        <button type="button" data-tab="charts" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">三平台 Top 10 (60)</button>
+      </nav>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
-    <div id="errBanner" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-3 text-xs text-rose-200"></div>
-
-    <!-- TAB 1: AUTO LIVE TMDB -->
-    <section id="viewAuto" class="space-y-4">
-      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <input id="autoSearch" type="text" placeholder="搜尋片名、原文、導演、演員、類型或簡介…" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-          <select id="autoSort" class="px-3 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-xs sm:text-sm text-slate-200">
-            <option value="pop">熱門度優先</option>
-            <option value="rate">TMDB 評分高到低</option>
-            <option value="year">年份新到舊</option>
-            <option value="len">精煉片長／短季優先</option>
+  <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+    <!-- TAB 1: AUTO CATALOG -->
+    <section id="tab-auto" class="space-y-3">
+      <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="autoSearch" type="search" placeholder="搜尋片名、原文、導演、演員、類型或簡介…" class="flex-1 bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          <select id="autoSort" class="bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+            <option value="popularity">熱門度優先</option>
+            <option value="rating">TMDB 評分優先</option>
+            <option value="year">年份最新</option>
+            <option value="length">精煉片長優先</option>
           </select>
         </div>
-        <div class="flex flex-wrap gap-1.5" id="autoPlatformPills"></div>
-        <div class="flex flex-wrap gap-1.5 items-center justify-between">
-          <div class="flex flex-wrap gap-1.5" id="autoSubPills"></div>
-          <button id="btnClearAutoTag" type="button" class="hidden text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40"></button>
+
+        <!-- Platform Pills -->
+        <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <!-- Type / Length / Status Pills -->
+        <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Active cross-filter tag -->
+        <div id="activeTagBar" class="hidden items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 text-xs text-amber-200">
+          <span id="activeTagText"></span>
+          <button type="button" id="btnClearTag" class="font-bold text-amber-300 hover:underline shrink-0">清除篩選</button>
         </div>
       </div>
-      <div class="flex items-center justify-between text-xs text-slate-400">
-        <span id="autoCount"></span>
-        <span class="hidden sm:inline text-slate-500">點擊海報看預告、同導演作品、私人筆記與一鍵問 Muse 勸退點</span>
+
+      <div id="autoStatusMsg" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-100 leading-relaxed"></div>
+      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+        <span id="autoCount">共 0 部</span>
+        <span>點擊卡片即可看 IMDb／爛番茄／豆瓣／預告片／勸退點＆冷知識</span>
       </div>
-      <div id="autoGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"></div>
+      <div id="autoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
     </section>
 
     <!-- TAB 2: CURATED V1 (6) -->
-    <section id="viewCurated" class="hidden space-y-4">
-      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
-        <input id="curatedSearch" type="text" placeholder="搜尋精選片庫（片名、導演、冷知識、勸退點…）" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-        <div class="flex flex-wrap gap-1.5" id="curatedPlatformPills"></div>
-        <div class="flex flex-wrap gap-1.5" id="curatedStatusPills"></div>
+    <section id="tab-curated" class="hidden space-y-3">
+      <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-black text-white">精選深挖片單（已查證評分・勸退點・冷知識）</h2>
+          <p class="text-[11px] text-slate-400">點進任一作品即可展開完整資訊、防雷切換與個人追蹤</p>
+        </div>
+        <div id="curatedFilterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
-      <div id="curatedGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="curatedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- TAB 3: TOP 10 CHARTS (60) -->
-    <section id="viewCharts" class="hidden space-y-4">
-      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+    <!-- TAB 3: PLATFORM TOP 10 (60) -->
+    <section id="tab-charts" class="hidden space-y-3">
+      <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-bold text-white">台灣串流 Top 10 熱度榜單</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">資料日期：<span class="text-amber-300 font-semibold">2026-12-25</span>（FlixPatrol 台灣單日榜彙整；非官方收視時數）</p>
+            <h2 class="text-sm font-black text-white">台灣三平台 Top 10 榜單（共 60 部）</h2>
+            <p class="text-[11px] text-slate-400">資料基準日：2026-12-25 FlixPatrol 台灣日榜｜點「查評＆勸退」可直接複製去識別指令</p>
           </div>
-          <div class="flex flex-wrap gap-1.5" id="chartPlatformTabs"></div>
+          <div id="chartPlatformPills" class="flex items-center gap-1.5"></div>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="chartSearch" type="text" placeholder="搜尋榜單片名、類型或簡介…" class="flex-1 px-3.5 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500" />
-          <div class="flex gap-1.5" id="chartCatToggle"></div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-chart-type="tv" class="chart-type-btn px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950">影集 Top 10</button>
+          <button type="button" data-chart-type="movies" class="chart-type-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">電影 Top 10</button>
         </div>
       </div>
-      <div id="chartsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-      <div id="chartNotes" class="rounded-2xl bg-[#0D1320] border border-slate-800 p-4 text-xs text-slate-400 space-y-2"></div>
+      <div id="chartsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </section>
-
-    <footer class="pt-4 pb-8 border-t border-slate-800/70 text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between gap-1">
-      <span>自動片庫來源：TMDB API（台灣繁中）；精選庫與 Top 10 榜單基準日：2026-12-25。未確認資訊均標示 待確認 / UNVERIFIED。</span>
-      <span>個人狀態、星等與筆記僅存本機瀏覽器。</span>
-    </footer>
   </main>
 
-  <!-- DETAIL MODAL -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-2.5 sm:p-5">
-    <div class="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto scrollbar-thin rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl">
-      <button id="btnCloseDetail" type="button" class="sticky top-3 float-right mr-3 z-20 w-8 h-8 rounded-full bg-slate-900/90 border border-slate-600 text-slate-200 hover:bg-slate-800">✕</button>
-      <div id="detailBody" class="clear-both p-5 space-y-4"></div>
+  <!-- Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#0F172A] border border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl">
+      <button type="button" id="btnCloseModal" aria-label="關閉" class="sticky top-2 float-right mr-2 mt-2 z-10 w-8 h-8 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-base font-bold">×</button>
+      <div id="modalBody" class="p-4 sm:p-5 space-y-4"></div>
     </div>
   </div>
 
-  <!-- PROMPT MODAL -->
-  <div id="promptModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-3">
-    <div class="w-full max-w-lg rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white">擴充片單指令產生器</h2>
-        <button id="btnClosePrompt" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
+  <!-- Backup / Expand Modal -->
+  <div id="utilModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative w-full max-w-lg bg-[#0F172A] border border-slate-700 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="utilTitle" class="text-base font-black text-white"></h3>
+        <button type="button" id="btnCloseUtil" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:text-white font-bold">×</button>
       </div>
-      <p class="text-xs text-slate-400">輸入想深挖的片名（或從「三平台 Top 10」點「想深挖」自動帶入），複製回對話請 AI 補齊勸退點與冷知識。</p>
-      <input id="promptTitles" type="text" placeholder="例如：夢響年代、末日地堡、信號（Signal）" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-xs text-white" />
-      <textarea id="promptOut" readonly rows="5" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-800 text-xs text-slate-300 resize-none"></textarea>
-      <div class="flex justify-between">
-        <button id="btnClearQueue" type="button" class="text-xs text-rose-400 hover:text-rose-300">清空已勾選</button>
-        <button id="btnCopyPrompt" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">複製指令</button>
-      </div>
+      <div id="utilBody" class="space-y-3 text-xs text-slate-300"></div>
     </div>
   </div>
-
-  <!-- BACKUP MODAL -->
-  <div id="backupModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-3">
-    <div class="w-full max-w-lg rounded-2xl bg-[#101726] border border-slate-700 shadow-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white">備份 / 還原個人觀影筆記</h2>
-        <button id="btnCloseBackup" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
-      </div>
-      <textarea id="backupJson" rows="7" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-[11px] font-mono text-slate-300"></textarea>
-      <div class="flex justify-end gap-2">
-        <button id="btnCopyJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-600">複製 JSON</button>
-        <button id="btnImportJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950">套用還原</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold shadow-lg"></div>
 
   <script>
-    window.onerror = function(msg) {
-      var b = document.getElementById('errBanner');
-      if (b) { b.classList.remove('hidden'); b.textContent = '網頁發生錯誤：' + msg; }
+    window.onerror = function(msg, src, line) {
+      var b = document.getElementById('diagBanner');
+      if (b) {
+        b.classList.remove('hidden');
+        b.textContent = '畫面執行錯誤：' + msg + ' (line ' + line + ')';
+      }
     };
 
+    // ==================== CURATED V1 DATA ====================
     const MEDIA_ITEMS = [
       {
         id: 'chernobyl',
@@ -514,6 +498,8 @@
         theme: { from: '#2F1B26', to: '#151923', accent: '#FB7185', icon: 'flame' }
       }
     ];
+
+    // ==================== VERIFIED TOP 10 CHARTS ====================
     const PLATFORM_CHARTS = {
       'Netflix': {
         label: 'Netflix 台灣',
@@ -624,421 +610,787 @@
         ]
       }
     };
-    const NOTE_KEY = 'watchlist_v3_notes';
-    const QUEUE_KEY = 'watchlist_v3_queue';
 
-    let state = {
-      mainTab: 'auto',
-      autoItems: [],
-      autoSearch: '',
-      autoPlatform: '全部',
-      autoSub: '全部', // 全部 | 電影 | 影集 | 短片/短季 | 想看 | 進行中 | 已看完
-      autoSort: 'pop',
-      autoTag: '',
-      curatedSearch: '',
-      curatedPlatform: '全部',
-      curatedStatus: '全部',
-      chartPlatform: 'Netflix',
-      chartCat: 'both',
-      chartSearch: '',
-      notes: {},
-      queue: [],
-      modalMode: null, // 'auto' | 'curated'
-      modalId: null,
-      showSpoilers: false
-    };
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'watchlist_war_room_v4_state';
+    const LEGACY_KEYS = ['watchlist_war_room_v3_state', 'watchlist_war_room_v1_state', 'watchlist_auto_notes_v1'];
 
-    try { state.notes = JSON.parse(localStorage.getItem(NOTE_KEY) || '{}') || {}; } catch (e) {}
-    try { state.queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]') || []; } catch (e) {}
-    function saveNotes() { try { localStorage.setItem(NOTE_KEY, JSON.stringify(state.notes)); } catch (e) {} }
-    function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(state.queue)); } catch (e) {} }
-    function getNote(id) { return state.notes[id] || { status: '', progress: '', rating: 0, memo: '' }; }
-    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function loadState() {
+      let base = { notes: {} };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            base.notes = (parsed.notes && typeof parsed.notes === 'object') ? parsed.notes : {};
+            return base;
+          }
+        }
+        // Try migrating old notes gently
+        for (const k of LEGACY_KEYS) {
+          const old = localStorage.getItem(k);
+          if (old) {
+            const p = JSON.parse(old);
+            if (p && typeof p === 'object') {
+              if (p.notes) base.notes = Object.assign({}, p.notes, base.notes);
+              else if (p.tracking) {
+                Object.keys(p.tracking).forEach(id => {
+                  base.notes[id] = Object.assign({}, p.tracking[id]);
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return base;
+    }
+
+    let state = loadState();
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getNote(uid) {
+      if (!state.notes[uid]) state.notes[uid] = { status: '', progress: '', rating: 0, note: '', customInfo: '' };
+      return state.notes[uid];
+    }
+
+    let autoItems = [];
+    let activeTab = 'auto';
+    let autoFilter = { q: '', sort: 'popularity', platform: '全部', pill: '全部', tag: '' };
+    let curatedPlatform = '全部';
+    let chartPlatform = 'Netflix';
+    let chartType = 'tv';
+    let spoilerRevealed = {};
+
+    const PLATFORMS = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+', 'Prime Video'];
+    const FILTER_PILLS = ['全部', '電影', '影集', '≤130分／≤10集', '想看', '進行中', '已看完'];
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function toast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg; el.classList.remove('hidden');
-      clearTimeout(window.__t); window.__t = setTimeout(() => el.classList.add('hidden'), 2000);
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2000);
     }
-    function copyText(txt, okMsg) {
+
+    function copyText(text, okMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
-      } else fallbackCopy(txt, okMsg);
+        navigator.clipboard.writeText(text).then(() => toast(okMsg || '已複製到剪貼簿')).catch(() => fallbackCopy(text, okMsg));
+      } else {
+        fallbackCopy(text, okMsg);
+      }
     }
-    function fallbackCopy(txt, okMsg) {
-      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('請手動複製'); }
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast(okMsg || '已複製到剪貼簿'); }
+      catch (e) { toast('複製失敗，請手動選取文字'); }
       document.body.removeChild(ta);
     }
-    function updateQueueBadge() {
-      const b = document.getElementById('qBadge');
-      if (state.queue.length > 0) { b.textContent = state.queue.length; b.classList.remove('hidden'); }
-      else b.classList.add('hidden');
+
+    function buildMusePrompt(twTitle, originalTitle, year, typeLabel) {
+      const titlePart = originalTitle && originalTitle !== twTitle ? `《${twTitle}》（${originalTitle}）` : `《${twTitle}》`;
+      return `請幫我針對 ${year || ''} ${typeLabel || '作品'} ${titlePart} 做去識別化查詢與整理（不帶任何個人隱私資訊）：\n1. 目前公開可查的 IMDb / 爛番茄 / 豆瓣評分（查不到的請直接標「待確認」，不要猜測）。\n2. 台灣觀眾／Threads／影評常見的 2～3 個誠實「勸退點」（節奏、沉重度、門檻、雷點等）。\n3. 2～3 則「無雷冷知識」與 1 則「有雷冷知識」（請清楚標示【有雷】）。\n請條列精簡回答，方便我直接貼回片單備註欄保存。`;
     }
 
-    function renderMainTabs() {
-      ['auto','curated','charts'].forEach(t => {
-        document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', state.mainTab !== t);
-      });
-      document.querySelectorAll('[data-main-tab]').forEach(btn => {
-        const active = btn.dataset.mainTab === state.mainTab;
-        btn.className = active
-          ? 'tab-active shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition'
-          : 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900/70 text-slate-300 transition';
-      });
+    function matchesPlatform(providers, target) {
+      if (target === '全部') return true;
+      const list = (providers || []).map(p => String(p).toLowerCase());
+      if (target === 'Netflix') return list.some(p => p.includes('netflix'));
+      if (target === 'Apple TV') return list.some(p => p.includes('apple tv'));
+      if (target === 'Max') return list.some(p => p.includes('max'));
+      if (target === 'Disney+') return list.some(p => p.includes('disney'));
+      if (target === 'Prime Video') return list.some(p => p.includes('prime') || p.includes('amazon'));
+      return true;
     }
 
-    // ---- TAB 1: AUTO ----
-    function renderAuto() {
-      const pList = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+'];
-      document.getElementById('autoPlatformPills').innerHTML = pList.map(p =>
-        `<button type="button" data-ap="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.autoPlatform===p?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(p)}</button>`
-      ).join('');
-      const sList = ['全部', '電影', '影集', '≤130分／≤10集', '想看', '進行中', '已看完'];
-      document.getElementById('autoSubPills').innerHTML = sList.map(s =>
-        `<button type="button" data-as="${esc(s)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.autoSub===s?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(s)}</button>`
-      ).join('');
-      const tagBtn = document.getElementById('btnClearAutoTag');
-      if (state.autoTag) { tagBtn.classList.remove('hidden'); tagBtn.textContent = '人名：' + state.autoTag + ' ✕'; }
-      else tagBtn.classList.add('hidden');
+    function findCuratedMatch(it) {
+      const tw = (it.tw_title || '').trim().toLowerCase();
+      const orig = (it.original_title || '').trim().toLowerCase();
+      return MEDIA_ITEMS.find(c => {
+        const ctw = (c.twTitle || '').trim().toLowerCase();
+        const corig = (c.originalTitle || '').trim().toLowerCase();
+        return (tw && ctw && tw === ctw) || (orig && corig && orig === corig);
+      }) || null;
+    }
 
-      const q = state.autoSearch.trim().toLowerCase();
-      let list = state.autoItems.filter(it => {
-        if (state.autoPlatform !== '全部') {
-          if (!(it.tw_flatrate || []).some(p => p.toLowerCase().includes(state.autoPlatform.toLowerCase()))) return false;
-        }
+    // ==================== TAB SWITCHING ====================
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = 'main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition ' +
+          (active ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white');
+      });
+      ['auto', 'curated', 'charts'].forEach(id => {
+        document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab);
+      });
+      if (tab === 'curated') renderCurated();
+      if (tab === 'charts') renderCharts();
+    }
+
+    document.querySelectorAll('.main-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ==================== TAB 1: AUTO CATALOG ====================
+    function renderAutoFilters() {
+      document.getElementById('platformPills').innerHTML = PLATFORMS.map(p => {
+        const on = autoFilter.platform === p;
+        return `<button type="button" data-plat="${esc(p)}" class="px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(p)}</button>`;
+      }).join('');
+
+      document.getElementById('filterPills').innerHTML = FILTER_PILLS.map(p => {
+        const on = autoFilter.pill === p;
+        return `<button type="button" data-pill="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${on ? 'bg-sky-500 text-slate-950 border-sky-500' : 'bg-[#080E1A] text-slate-400 border-slate-700 hover:text-slate-200'}">${esc(p)}</button>`;
+      }).join('');
+
+      const tagBar = document.getElementById('activeTagBar');
+      if (autoFilter.tag) {
+        tagBar.classList.remove('hidden');
+        tagBar.classList.add('flex');
+        document.getElementById('activeTagText').textContent = '目前跨篩選：' + autoFilter.tag;
+      } else {
+        tagBar.classList.add('hidden');
+        tagBar.classList.remove('flex');
+      }
+    }
+
+    function getFilteredAuto() {
+      const q = autoFilter.q.trim().toLowerCase();
+      const tag = autoFilter.tag.trim().toLowerCase();
+      const list = autoItems.filter(it => {
+        const allProviders = (it.tw_flatrate || []).concat(it.tw_rent || []);
+        if (!matchesPlatform(allProviders, autoFilter.platform)) return false;
+
         const n = getNote(it.uid);
-        if (state.autoSub === '電影' || state.autoSub === '影集') {
-          if (it.type_label !== state.autoSub) return false;
-        } else if (state.autoSub === '≤130分／≤10集') {
-          const shortMovie = it.media_type === 'movie' && (it.runtime_minutes > 0 && it.runtime_minutes <= 130);
-          const shortTv = it.media_type === 'tv' && (it.episodes > 0 && it.episodes <= 10);
-          if (!shortMovie && !shortTv) return false;
-        } else if (['想看','進行中','已看完'].includes(state.autoSub)) {
-          if (n.status !== state.autoSub) return false;
+        if (autoFilter.pill === '電影' && it.type_label !== '電影') return false;
+        if (autoFilter.pill === '影集' && it.type_label !== '影集') return false;
+        if (autoFilter.pill === '≤130分／≤10集') {
+          if (it.media_type === 'movie' && (!(it.runtime_minutes > 0) || it.runtime_minutes > 130)) return false;
+          if (it.media_type === 'tv' && (!(it.episodes > 0) || it.episodes > 10)) return false;
         }
-        if (state.autoTag && !(it.directors||[]).includes(state.autoTag) && !(it.cast||[]).includes(state.autoTag)) return false;
-        if (q) {
-          const hay = [it.tw_title, it.original_title, it.overview, ...(it.genres||[]), ...(it.directors||[]), ...(it.cast||[])].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (['想看', '進行中', '已看完'].includes(autoFilter.pill) && n.status !== autoFilter.pill) return false;
+
+        const blob = [
+          it.tw_title, it.original_title, it.overview,
+          (it.genres || []).join(' '),
+          (it.directors || []).join(' '),
+          (it.cast || []).join(' ')
+        ].join(' ').toLowerCase();
+
+        if (q && !blob.includes(q)) return false;
+        if (tag && !blob.includes(tag)) return false;
         return true;
       });
-      list.sort((a,b) => {
-        if (state.autoSort === 'rate') return (b.rating||0)-(a.rating||0);
-        if (state.autoSort === 'year') return String(b.year).localeCompare(String(a.year));
-        if (state.autoSort === 'len') return (a.runtime_minutes||9999)-(b.runtime_minutes||9999);
-        return (b.popularity||0)-(a.popularity||0);
-      });
 
-      document.getElementById('autoCount').textContent = `顯示 ${list.length} / ${state.autoItems.length} 部作品`;
-      document.getElementById('autoGrid').innerHTML = list.map(it => {
-        const n = getNote(it.uid);
-        const badges = (it.tw_flatrate||[]).slice(0,2).map(p => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">${esc(p)}</span>`).join('');
-        return `
-          <article data-open-auto="${esc(it.uid)}" class="card-hover cursor-pointer rounded-2xl bg-[#131B2A] border border-slate-800 overflow-hidden flex flex-col">
-            <div class="aspect-[2/3] bg-slate-900 relative overflow-hidden">
-              ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" loading="lazy" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-600 text-xs">無海報</div>`}
-              <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/80 text-amber-400 border border-amber-500/40">★ ${it.rating||'N/A'}</span>
-              ${n.status ? `<span class="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/95 text-slate-950">${esc(n.status)}</span>` : ''}
-            </div>
-            <div class="p-3 flex-1 flex flex-col gap-1">
-              <div class="flex flex-wrap gap-1">${badges}</div>
-              <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">${esc(it.tw_title)}</h3>
-              <p class="text-[11px] text-slate-400">${esc(it.type_label)} · ${esc(it.year)} · ${esc(it.length_label)}</p>
-              ${n.rating ? `<p class="text-[10px] text-amber-300">我的評分：${'★'.repeat(n.rating)}</p>` : ''}
-            </div>
-          </article>
-        `;
-      }).join('') || '<p class="col-span-full text-center text-xs text-slate-500 py-10">找不到符合條件的作品</p>';
+      list.sort((a, b) => {
+        if (autoFilter.sort === 'rating') return (b.rating || 0) - (a.rating || 0);
+        if (autoFilter.sort === 'year') return (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0);
+        if (autoFilter.sort === 'length') {
+          const la = a.runtime_minutes > 0 ? a.runtime_minutes : 99999;
+          const lb = b.runtime_minutes > 0 ? b.runtime_minutes : 99999;
+          return la - lb;
+        }
+        return (b.popularity || 0) - (a.popularity || 0);
+      });
+      return list;
     }
 
-    // ---- TAB 2: CURATED V1 ----
-    function renderCurated() {
-      const pList = ['全部','Apple TV','HBO Max','Netflix','巴哈姆特動畫瘋','Disney+'];
-      document.getElementById('curatedPlatformPills').innerHTML = pList.map(p =>
-        `<button type="button" data-cp="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.curatedPlatform===p?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(p)}</button>`
-      ).join('');
-      const sList = ['全部','想看','進行中','已看完'];
-      document.getElementById('curatedStatusPills').innerHTML = sList.map(s =>
-        `<button type="button" data-cs="${esc(s)}" class="px-2.5 py-1 rounded-full text-[11px] border ${state.curatedStatus===s?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(s)}</button>`
-      ).join('');
-
-      const q = state.curatedSearch.trim().toLowerCase();
-      const list = MEDIA_ITEMS.filter(it => {
-        if (state.curatedPlatform !== '全部' && !it.platforms.includes(state.curatedPlatform)) return false;
-        const st = getNote('cur_' + it.id).status || '想看';
-        if (state.curatedStatus !== '全部' && st !== state.curatedStatus) return false;
-        if (q) {
-          const hay = [it.twTitle, it.originalTitle, it.reviewConsensus, ...it.cons, ...it.directors, ...it.cast, ...it.trivia.map(t=>t.text)].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-      document.getElementById('curatedGrid').innerHTML = list.map(it => {
-        const n = getNote('cur_' + it.id);
+    function renderAutoGrid() {
+      const list = getFilteredAuto();
+      document.getElementById('autoCount').textContent = `共 ${list.length} 部（總片庫 ${autoItems.length} 部）`;
+      const grid = document.getElementById('autoGrid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-[#0F172A] border border-slate-800 rounded-2xl">找不到符合條件的作品，試試切換平台或清除篩選。</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(it => {
+        const n = getNote(it.uid);
+        const curated = findCuratedMatch(it);
+        const badge = n.status
+          ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-500/90 text-slate-950 text-[10px] font-black">${esc(n.status)}</span>`
+          : (curated ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-400/95 text-slate-950 text-[10px] font-black">已深挖</span>` : (n.customInfo ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>` : ''));
+        const platTag = (it.tw_flatrate && it.tw_flatrate[0]) ? it.tw_flatrate[0].replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime') : '';
         return `
-          <article data-open-cur="${esc(it.id)}" class="card-hover cursor-pointer rounded-2xl bg-[#131B2A] border border-slate-800 p-4 flex flex-col gap-2.5">
-            <div class="flex flex-wrap justify-between gap-1.5">
-              <div class="flex flex-wrap gap-1">${it.platforms.slice(0,2).map(p=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">${esc(p)}</span>`).join('')}</div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-600">${esc(n.status||'想看')}</span>
+          <article data-open-auto="${esc(it.uid)}" class="group cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl overflow-hidden transition flex flex-col">
+            <div class="relative aspect-[2/3] bg-slate-900 overflow-hidden">
+              ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300" />` : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>`}
+              ${badge}
+              ${platTag ? `<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] text-slate-100 font-semibold max-w-[85%] truncate">${esc(platTag)}</span>` : ''}
             </div>
-            <div>
-              <h3 class="text-base font-extrabold text-white">${esc(it.twTitle)}</h3>
-              <p class="text-[11px] text-slate-400 italic">${esc(it.originalTitle)} · ${esc(it.yearLabel)} · ${esc(it.seasonsOrRuntime)}</p>
+            <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">${esc(it.tw_title)}</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">★ <span class="text-amber-400 font-bold">${it.rating || '—'}</span> · ${esc(it.type_label)} · ${esc(it.year)}</p>
+              </div>
+              <p class="text-[10px] text-slate-500 truncate">${esc(it.length_label || '')}${n.rating ? ` · 我評 ${'★'.repeat(n.rating)}` : ''}</p>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-center text-xs">
-              <div class="rounded-lg bg-[#0B111E] border border-slate-800 py-1.5"><span class="block text-[10px] text-slate-500">IMDb</span><strong class="text-amber-400">${esc(it.ratings.imdbLabel)}</strong></div>
-              <div class="rounded-lg bg-[#0B111E] border border-slate-800 py-1.5"><span class="block text-[10px] text-slate-500">${it.id==='frieren'?'MAL':'爛番茄'}</span><strong class="text-emerald-400">${it.id==='frieren'?'9.32':esc(it.ratings.rtCriticLabel)}</strong></div>
-              <div class="rounded-lg bg-[#0B111E] border border-slate-800 py-1.5"><span class="block text-[10px] text-slate-500">觀眾</span><strong class="text-sky-400">${it.id==='frieren'?'9.4':esc(it.ratings.rtAudience)}</strong></div>
-            </div>
-            <p class="text-[11px] text-rose-200 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5 leading-relaxed"><strong>勸退：</strong>${esc(it.cons[0].slice(0,48))}…</p>
           </article>
         `;
       }).join('');
     }
 
-    // ---- TAB 3: TOP 10 CHARTS ----
+    document.getElementById('platformPills').addEventListener('click', e => {
+      const b = e.target.closest('[data-plat]');
+      if (!b) return;
+      autoFilter.platform = b.dataset.plat;
+      renderAutoFilters();
+      renderAutoGrid();
+    });
+    document.getElementById('filterPills').addEventListener('click', e => {
+      const b = e.target.closest('[data-pill]');
+      if (!b) return;
+      autoFilter.pill = b.dataset.pill;
+      renderAutoFilters();
+      renderAutoGrid();
+    });
+    document.getElementById('autoSearch').addEventListener('input', e => {
+      autoFilter.q = e.target.value;
+      renderAutoGrid();
+    });
+    document.getElementById('autoSort').addEventListener('change', e => {
+      autoFilter.sort = e.target.value;
+      renderAutoGrid();
+    });
+    document.getElementById('btnClearTag').addEventListener('click', () => {
+      autoFilter.tag = '';
+      renderAutoFilters();
+      renderAutoGrid();
+    });
+    document.getElementById('autoGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-open-auto]');
+      if (!card) return;
+      const item = autoItems.find(x => x.uid === card.dataset.openAuto);
+      if (item) openAutoModal(item);
+    });
+
+    // ==================== TAB 2: CURATED (6) ====================
+    function renderCurated() {
+      const plats = ['全部', 'HBO Max', 'Apple TV', 'Netflix', 'Disney+'];
+      document.getElementById('curatedFilterPills').innerHTML = plats.map(p => {
+        const on = curatedPlatform === p;
+        return `<button type="button" data-cp="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700'}">${esc(p)}</button>`;
+      }).join('');
+
+      const list = MEDIA_ITEMS.filter(m => {
+        if (curatedPlatform === '全部') return true;
+        return (m.platforms || []).some(p => p.toLowerCase().includes(curatedPlatform.toLowerCase().replace('hbo ', '')));
+      });
+
+      document.getElementById('curatedGrid').innerHTML = list.map(m => {
+        const n = getNote('curated_' + m.id);
+        return `
+          <article data-open-curated="${esc(m.id)}" class="cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl p-4 space-y-2.5 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-base font-black text-white leading-snug">${esc(m.twTitle)}</h3>
+                <p class="text-[11px] text-slate-400 italic truncate">${esc(m.originalTitle)} · ${esc(m.yearLabel)}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">${esc(m.type)}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">IMDb ${esc(m.ratings.imdbLabel)}</span>
+              ${m.ratings.rtCriticLabel ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-rose-300 font-bold">RT ${esc(m.ratings.rtCriticLabel)}</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">${esc((m.platforms || []).join(' / '))}</span>
+              ${n.status ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">${esc(n.status)}</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">${esc(m.reviewConsensus)}</p>
+            <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80 flex items-center justify-between">
+              <span>${esc(m.seasonsOrRuntime)}</span>
+              <span class="text-amber-400 font-bold">看勸退＆冷知識 →</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('curatedFilterPills').addEventListener('click', e => {
+      const b = e.target.closest('[data-cp]');
+      if (!b) return;
+      curatedPlatform = b.dataset.cp;
+      renderCurated();
+    });
+    document.getElementById('curatedGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-open-curated]');
+      if (!card) return;
+      const item = MEDIA_ITEMS.find(x => x.id === card.dataset.openCurated);
+      if (item) openCuratedModal(item);
+    });
+
+    // ==================== TAB 3: PLATFORM TOP 10 (60) ====================
     function renderCharts() {
       const keys = Object.keys(PLATFORM_CHARTS);
-      document.getElementById('chartPlatformTabs').innerHTML = keys.map(k =>
-        `<button type="button" data-chp="${k}" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border ${state.chartPlatform===k?'pill-active':'bg-slate-900 text-slate-300 border-slate-700'}">${esc(PLATFORM_CHARTS[k].label)}</button>`
-      ).join('');
-      const cats = [['both','影集＋電影'],['tv','影集'],['movies','電影']];
-      document.getElementById('chartCatToggle').innerHTML = cats.map(([id,lb]) =>
-        `<button type="button" data-chc="${id}" class="px-2.5 py-1.5 rounded-xl text-xs border ${state.chartCat===id?'pill-active':'bg-[#090D16] text-slate-300 border-slate-700'}">${lb}</button>`
-      ).join('');
+      document.getElementById('chartPlatformPills').innerHTML = keys.map(k => {
+        const on = chartPlatform === k;
+        return `<button type="button" data-chp="${esc(k)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700'}">${esc(k)}</button>`;
+      }).join('');
 
-      const data = PLATFORM_CHARTS[state.chartPlatform];
-      const q = state.chartSearch.trim().toLowerCase();
-      const filt = arr => q ? arr.filter(r => `${r.twTitle} ${r.originalTitle} ${r.genre} ${r.hook}`.toLowerCase().includes(q)) : arr;
-      const col = (title, arr) => `
-        <div class="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden">
-          <div class="px-4 py-2.5 bg-[#0E1525] border-b border-slate-800 text-xs font-bold text-white">${title}</div>
-          <div class="divide-y divide-slate-800/70">
-            ${filt(arr).map(r => {
-              const inQ = state.queue.includes(r.twTitle);
-              return `
-                <div class="px-3.5 py-2.5 flex items-start gap-2.5">
-                  <span class="w-6 shrink-0 text-center text-lg font-black ${r.rank<=3?'text-amber-400':'text-slate-500'}">${r.rank}</span>
-                  <div class="flex-1 min-w-0">
-                    <p class="text-xs sm:text-sm font-bold text-white">${esc(r.twTitle)} <span class="font-normal text-[10px] text-slate-400">· ${esc(r.genre)}</span></p>
-                    <p class="text-[11px] text-slate-400 leading-relaxed mt-0.5">${esc(r.hook)}</p>
-                  </div>
-                  ${r.libraryId
-                    ? `<button type="button" data-ch-lib="${r.libraryId}" class="shrink-0 text-[10px] px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-bold">看詳情</button>`
-                    : `<button type="button" data-ch-q="${esc(r.twTitle)}" class="shrink-0 text-[10px] px-2 py-1 rounded-lg border font-semibold ${inQ?'bg-amber-500 text-slate-950 border-amber-500':'bg-slate-800 text-slate-300 border-slate-700'}">${inQ?'已選':'＋想深挖'}</button>`
-                  }
+      document.querySelectorAll('.chart-type-btn').forEach(b => {
+        const on = b.dataset.chartType === chartType;
+        b.className = 'chart-type-btn px-3 py-1 rounded-full text-xs font-bold ' +
+          (on ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700');
+      });
+
+      const group = PLATFORM_CHARTS[chartPlatform];
+      const rows = (group && group[chartType]) ? group[chartType] : [];
+      document.getElementById('chartsList').innerHTML = rows.map(r => {
+        const tLabel = chartType === 'tv' ? '影集' : '電影';
+        return `
+          <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-slate-800 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">${esc(r.rank)}</div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-white leading-snug">${esc(r.twTitle)}</h3>
+                  <p class="text-[11px] text-slate-400 italic truncate">${esc(r.originalTitle || '')} · ${esc(r.genre || '')}</p>
                 </div>
-              `;
+                <button type="button" data-chart-muse="${esc(r.twTitle)}" data-chart-orig="${esc(r.originalTitle || '')}" data-chart-type="${esc(tLabel)}" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-500/35 shrink-0 hover:bg-indigo-500/30">查評＆勸退</button>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${esc(r.hook || '')}</p>
+              <div class="flex flex-wrap gap-2 pt-0.5 text-[10px]">
+                <a href="https://www.imdb.com/find/?q=${encodeURIComponent(r.originalTitle || r.twTitle)}" target="_blank" rel="noopener" class="text-amber-300 hover:underline">IMDb ↗</a>
+                <a href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(r.originalTitle || r.twTitle)}" target="_blank" rel="noopener" class="text-rose-300 hover:underline">爛番茄 ↗</a>
+                <a href="https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(r.twTitle)}" target="_blank" rel="noopener" class="text-emerald-300 hover:underline">豆瓣 ↗</a>
+                ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="text-sky-300 hover:underline">平台頁面 ↗</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('chartPlatformPills').addEventListener('click', e => {
+      const b = e.target.closest('[data-chp]');
+      if (!b) return;
+      chartPlatform = b.dataset.chp;
+      renderCharts();
+    });
+    document.querySelectorAll('.chart-type-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        chartType = b.dataset.chartType;
+        renderCharts();
+      });
+    });
+    document.getElementById('chartsList').addEventListener('click', e => {
+      const b = e.target.closest('[data-chart-muse]');
+      if (!b) return;
+      copyText(buildMusePrompt(b.dataset.chartMuse, b.dataset.chartOrig, '', b.dataset.chartType), '已複製去識別查詢指令，可貼給 Muse／Gemini');
+    });
+
+    // ==================== DETAIL MODALS ====================
+    function trackingBarHtml(uid, n) {
+      const statuses = ['想看', '進行中', '已看完'];
+      return `
+        <div class="rounded-xl bg-[#080E1A] border border-slate-700/80 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${statuses.map(s => `<button type="button" data-set-status="${esc(s)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${n.status === s ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(s)}</button>`).join('')}
+            <div class="flex items-center gap-0.5 ml-auto">
+              ${[1,2,3,4,5].map(star => `<button type="button" data-set-star="${star}" class="text-base leading-none px-0.5 ${n.rating >= star ? 'text-amber-400' : 'text-slate-600'}">★</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="mProgress" type="text" value="${esc(n.progress || '')}" placeholder="進度（如 S1E4）" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+            <input id="mNote" type="text" value="${esc(n.note || '')}" placeholder="一句話心得／備註（自動存本機）" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+      `;
+    }
+
+    function bindTrackingEvents(uid, rerenderFn) {
+      document.querySelectorAll('[data-set-status]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const n = getNote(uid);
+          n.status = n.status === btn.dataset.setStatus ? '' : btn.dataset.setStatus;
+          saveState();
+          rerenderFn();
+          renderAutoGrid();
+          if (activeTab === 'curated') renderCurated();
+        });
+      });
+      document.querySelectorAll('[data-set-star]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const n = getNote(uid);
+          const v = parseInt(btn.dataset.setStar, 10);
+          n.rating = n.rating === v ? 0 : v;
+          saveState();
+          rerenderFn();
+          renderAutoGrid();
+        });
+      });
+      const prog = document.getElementById('mProgress');
+      const note = document.getElementById('mNote');
+      if (prog) prog.addEventListener('input', () => { getNote(uid).progress = prog.value; saveState(); });
+      if (note) note.addEventListener('input', () => { getNote(uid).note = note.value; saveState(); });
+    }
+
+    function openAutoModal(it) {
+      const n = getNote(it.uid);
+      const curated = findCuratedMatch(it);
+      const searchQ = encodeURIComponent(it.original_title || it.tw_title);
+      const imdbHref = it.imdb_url ? it.imdb_url : `https://www.imdb.com/find/?q=${searchQ}`;
+      const rtHref = `https://www.rottentomatoes.com/search?search=${searchQ}`;
+      const doubanHref = `https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(it.tw_title)}`;
+      const trailerHref = it.trailer_url ? it.trailer_url : `https://www.youtube.com/results?search_query=${encodeURIComponent((it.tw_title || '') + ' 預告片')}`;
+
+      const curatedBlock = curated ? `
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/35 p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-black text-amber-300">已匹配精選深挖資料（查證評分・勸退點・冷知識）</h4>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 font-bold">IMDb ${esc(curated.ratings.imdbLabel)}</span>
+              ${curated.ratings.rtCriticLabel ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-rose-300 font-bold">RT ${esc(curated.ratings.rtCriticLabel)}</span>` : ''}
+            </div>
+          </div>
+          <div class="space-y-1">
+            <p class="text-[11px] font-bold text-rose-300">誠實勸退點</p>
+            <ul class="list-disc pl-4 space-y-1 text-xs text-slate-200 leading-relaxed">
+              ${(curated.cons || []).map(c => `<li>${esc(c)}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold text-sky-300">幕後冷知識</p>
+            ${(curated.trivia || []).map((t, idx) => {
+              const skey = 'auto_' + curated.id + '_' + idx;
+              const open = !!spoilerRevealed[skey];
+              if (t.spoiler && !open) {
+                return `<button type="button" data-reveal="${esc(skey)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-amber-300 hover:bg-slate-800">【有雷冷知識】點擊顯示</button>`;
+              }
+              return `<p class="text-xs text-slate-200 bg-slate-900/70 rounded-lg px-2.5 py-1.5 leading-relaxed">${t.spoiler ? '<span class="text-amber-300 font-bold mr-1">【有雷】</span>' : ''}${esc(t.text)}</p>`;
             }).join('')}
           </div>
         </div>
-      `;
-      const g = document.getElementById('chartsGrid');
-      if (state.chartCat === 'both') { g.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4'; g.innerHTML = col(data.label+'｜影集 Top 10', data.tv) + col(data.label+'｜電影 Top 10', data.movies); }
-      else if (state.chartCat === 'tv') { g.className = 'grid grid-cols-1 gap-4'; g.innerHTML = col(data.label+'｜影集 Top 10', data.tv); }
-      else { g.className = 'grid grid-cols-1 gap-4'; g.innerHTML = col(data.label+'｜電影 Top 10', data.movies); }
-      document.getElementById('chartNotes').innerHTML = `<p>${esc(data.note)}</p>`;
-    }
-
-    // ---- MODAL RENDERERS ----
-    function renderPersonalEditor(noteId, museTitle, museOrig, museYear) {
-      const n = getNote(noteId);
-      return `
-        <div class="rounded-2xl bg-amber-500/8 border border-amber-500/25 p-3.5 space-y-2.5">
+      ` : `
+        <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-black text-indigo-200">勸退點＆冷知識（本片尚未自動收錄）</h4>
+              <p class="text-[10px] text-slate-400">一鍵複製指令問 Muse／Gemini，回來貼上即可永久保存在這張卡片裡。</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnCopyMuseAuto" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500 text-white hover:bg-indigo-400">複製指令問 Muse</button>
+              <button type="button" id="btnToggleCustomEdit" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">${n.customInfo ? '編輯補充' : '貼上補充'}</button>
+            </div>
+          </div>
+          ${n.customInfo ? `<div class="rounded-lg bg-[#080E1A] border border-slate-700/80 p-2.5 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${esc(n.customInfo)}</div>` : ''}
+          <div id="customEditBox" class="hidden space-y-2">
+            <textarea id="customInfoTextarea" rows="5" placeholder="把 Muse 或 Gemini 回覆的「評分／勸退點／冷知識」貼在這裡…" class="w-full bg-[#080E1A] border border-slate-600 rounded-lg p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400">${esc(n.customInfo || '')}</textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" id="btnSaveCustomInfo" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400">儲存到這部片</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const html = `
+        <div class="flex gap-3 sm:gap-4 pr-6">
+          <div class="w-24 sm:w-28 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-slate-900 border border-slate-700">
+            ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>`}
+          </div>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">${esc(it.tw_title)}</h2>
+            ${it.original_title && it.original_title !== it.tw_title ? `<p class="text-xs text-slate-400 italic">${esc(it.original_title)}</p>` : ''}
+            <p class="text-xs text-slate-300">★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.year)} · ${esc(it.length_label || '')}</p>
+            <div class="flex flex-wrap gap-1 pt-0.5">
+              ${(it.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(g)}</span>`).join('')}
+              ${(it.tw_flatrate || []).map(p => `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-bold">訂閱・${esc(p)}</span>`).join('')}
+              ${(it.tw_rent || []).map(p => `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[10px]">租借・${esc(p)}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 1-tap direct links -->
+        <div class="flex flex-wrap gap-1.5">
+          <a href="${esc(imdbHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30">${it.imdb_url ? 'IMDb 直達 ↗' : 'IMDb 搜尋 ↗'}</a>
+          <a href="${esc(rtHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30">爛番茄 ↗</a>
+          <a href="${esc(doubanHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">豆瓣 ↗</a>
+          <a href="${esc(trailerHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-500/40 hover:bg-red-500/30">預告片 ▶</a>
+          <a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">TMDB ↗</a>
+        </div>
+
+        <p class="text-xs text-slate-200 leading-relaxed">${esc(it.overview || '暫無中文簡介（待確認）')}</p>
+
+        ${trackingBarHtml(it.uid, n)}
+        ${curatedBlock}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-[#080E1A] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-slate-200">導演／主創（點擊跨片篩選）</p>
             <div class="flex flex-wrap gap-1.5">
-              ${['想看','進行中','已看完'].map(s => `<button type="button" data-m-status="${s}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${n.status===s?'bg-amber-500 text-slate-950 border-amber-500':'bg-[#090D16] text-slate-300 border-slate-700'}">${s}</button>`).join('')}
+              ${(it.directors && it.directors.length) ? it.directors.map(d => `<button type="button" data-filter-tag="${esc(d)}" class="px-2 py-0.5 rounded bg-slate-800 text-sky-300 hover:bg-slate-700 text-[11px]">${esc(d)}</button>`).join('') : '<span class="text-slate-500">待確認</span>'}
             </div>
-            <div class="flex items-center gap-0.5">
-              ${[1,2,3,4,5].map(k => `<button type="button" data-m-star="${k}" class="text-base px-0.5 ${n.rating>=k?'text-amber-400':'text-slate-600'}">★</button>`).join('')}
+            ${(it.same_director_works && it.same_director_works.length) ? `
+              <div class="pt-2 border-t border-slate-800 space-y-1">
+                <p class="text-[11px] text-slate-400 font-bold">同導演／主創其他代表作</p>
+                ${it.same_director_works.map(w => `<p class="text-[11px] text-slate-300">· ${esc(w.title)}（${esc(w.year)}・${esc(w.type)}・★${w.vote || '—'}）</p>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="rounded-xl bg-[#080E1A] border border-slate-800 p-3 space-y-1.5">
+            <p class="font-bold text-slate-200">主演（點擊跨片篩選）</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${(it.cast && it.cast.length) ? it.cast.map(c => `<button type="button" data-filter-tag="${esc(c)}" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 hover:bg-slate-700 text-[11px]">${esc(c)}</button>`).join('') : '<span class="text-slate-500">待確認</span>'}
             </div>
+            ${(it.related && it.related.length) ? `
+              <div class="pt-2 border-t border-slate-800 space-y-1">
+                <p class="text-[11px] text-slate-400 font-bold">相似／關聯推薦</p>
+                <div class="flex flex-wrap gap-1">
+                  ${it.related.map(r => `<button type="button" data-search-title="${esc(r.title)}" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] text-amber-200 hover:border-amber-400">${esc(r.title)}</button>`).join('')}
+                </div>
+              </div>
+            ` : ''}
           </div>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="mProgress" value="${esc(n.progress||'')}" placeholder="進度（如 S1E4）" class="sm:w-36 px-3 py-1.5 rounded-lg bg-[#090D16] border border-slate-700 text-xs text-white" />
-            <input id="mMemo" value="${esc(n.memo||'')}" placeholder="一行私人筆記（自動儲存）" class="flex-1 px-3 py-1.5 rounded-lg bg-[#090D16] border border-slate-700 text-xs text-white" />
-          </div>
-          <button type="button" data-ask-muse="${esc(museTitle)}||${esc(museOrig)}||${esc(museYear)}" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/30">
-            複製去識別化指令 → 問 Meta Muse 台灣網友真實勸退點與彩蛋
-          </button>
         </div>
       `;
+
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('detailModal').classList.remove('hidden');
+
+      bindTrackingEvents(it.uid, () => openAutoModal(it));
+
+      document.querySelectorAll('[data-reveal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          spoilerRevealed[btn.dataset.reveal] = true;
+          openAutoModal(it);
+        });
+      });
+      document.querySelectorAll('[data-filter-tag]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          autoFilter.tag = btn.dataset.filterTag;
+          closeModal();
+          switchTab('auto');
+          renderAutoFilters();
+          renderAutoGrid();
+        });
+      });
+      document.querySelectorAll('[data-search-title]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          autoFilter.q = btn.dataset.searchTitle;
+          document.getElementById('autoSearch').value = autoFilter.q;
+          closeModal();
+          switchTab('auto');
+          renderAutoGrid();
+        });
+      });
+
+      const copyBtn = document.getElementById('btnCopyMuseAuto');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          copyText(buildMusePrompt(it.tw_title, it.original_title, it.year, it.type_label), '已複製指令，可貼給 Muse／Gemini');
+        });
+      }
+      const toggleEdit = document.getElementById('btnToggleCustomEdit');
+      const editBox = document.getElementById('customEditBox');
+      if (toggleEdit && editBox) {
+        toggleEdit.addEventListener('click', () => editBox.classList.toggle('hidden'));
+      }
+      const saveCustom = document.getElementById('btnSaveCustomInfo');
+      if (saveCustom) {
+        saveCustom.addEventListener('click', () => {
+          const val = document.getElementById('customInfoTextarea').value.trim();
+          getNote(it.uid).customInfo = val;
+          saveState();
+          toast('已儲存到這部片');
+          openAutoModal(it);
+          renderAutoGrid();
+        });
+      }
     }
 
-    function openAutoModal(uid) {
-      state.modalMode = 'auto'; state.modalId = uid;
-      const it = state.autoItems.find(x => x.uid === uid); if (!it) return;
-      const same = (it.same_director_works||[]).map(w => `<li class="rounded-lg bg-[#090D16] border border-slate-800 px-3 py-1.5 text-xs flex justify-between"><span>${esc(w.title)} <span class="text-slate-500">(${esc(w.type)})</span></span><span class="text-amber-400">${esc(w.year)}</span></li>`).join('');
-      document.getElementById('detailBody').innerHTML = `
-        <div class="flex flex-col sm:flex-row gap-4 pr-6">
-          ${it.poster_url ? `<img src="${esc(it.poster_url)}" class="w-28 sm:w-36 rounded-xl object-cover border border-slate-700 shrink-0" />` : ''}
-          <div class="space-y-1.5">
-            <div class="flex flex-wrap gap-1">${(it.tw_flatrate||[]).map(p=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/35">${esc(p)}</span>`).join('') || '<span class="text-[11px] text-slate-500">台灣訂閱平台待確認</span>'}</div>
-            <h2 class="text-xl font-black text-white">${esc(it.tw_title)}</h2>
-            <p class="text-xs text-slate-400 italic">${esc(it.original_title)} · ${esc(it.year)} · ${esc(it.length_label)}</p>
-            <p class="text-sm font-bold text-amber-400">TMDB ★ ${it.rating||'N/A'} <span class="text-xs text-slate-500 font-normal">(${it.vote_count} 票)</span></p>
-            <p class="text-xs text-slate-300 leading-relaxed">${esc(it.overview)}</p>
-            <div class="flex flex-wrap gap-2 pt-1">
-              ${it.trailer_url ? `<a href="${esc(it.trailer_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2.5 py-1 rounded-lg bg-red-500/20 text-red-300 border border-red-500/35 font-semibold">▶ 看預告片</a>` : ''}
-              <a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 border border-slate-700">TMDB 頁面 ↗</a>
-            </div>
+    function openCuratedModal(m) {
+      const uid = 'curated_' + m.id;
+      const n = getNote(uid);
+      const sq = encodeURIComponent(m.originalTitle || m.twTitle);
+      const html = `
+        <div class="pr-6 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-xl font-black text-white">${esc(m.twTitle)}</h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">${esc(m.typeDetail || m.type)}</span>
+          </div>
+          <p class="text-xs text-slate-400 italic">${esc(m.originalTitle)} · ${esc(m.yearLabel)} · ${esc(m.seasonsOrRuntime)}</p>
+          <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">IMDb ${esc(m.ratings.imdbLabel)}</span>
+            ${m.ratings.rtCriticLabel ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-rose-300 font-bold">RT ${esc(m.ratings.rtCriticLabel)} / ${esc(m.ratings.rtAudience || '')}</span>` : ''}
+            ${m.ratings.extraLabel ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300">${esc(m.ratings.extraLabel)} ${esc(m.ratings.extraScore)}</span>` : ''}
           </div>
         </div>
-        ${renderPersonalEditor(it.uid, it.tw_title, it.original_title, it.year)}
+
+        <div class="flex flex-wrap gap-1.5">
+          <a href="https://www.imdb.com/find/?q=${sq}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">IMDb ↗</a>
+          <a href="https://www.rottentomatoes.com/search?search=${sq}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">爛番茄 ↗</a>
+          <a href="https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(m.twTitle)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">豆瓣 ↗</a>
+          <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.twTitle + ' 預告片')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-500/40">預告片 ▶</a>
+          <button type="button" id="btnCopyCuratedMuse" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-500/40">複製指令更新評分</button>
+        </div>
+
+        <div class="text-xs text-slate-200 leading-relaxed space-y-1">
+          <p class="text-[11px] text-slate-400">${esc(m.streamingNote || '')}</p>
+          <p>${esc(m.reviewConsensus)}</p>
+        </div>
+
+        ${trackingBarHtml(uid, n)}
+
+        <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-1.5">
+          <h4 class="text-xs font-black text-rose-300">誠實勸退點</h4>
+          <ul class="list-disc pl-4 space-y-1 text-xs text-slate-200 leading-relaxed">
+            ${(m.cons || []).map(c => `<li>${esc(c)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="rounded-xl bg-sky-500/10 border border-sky-500/30 p-3 space-y-1.5">
+          <h4 class="text-xs font-black text-sky-300">幕後冷知識</h4>
+          ${(m.trivia || []).map((t, idx) => {
+            const skey = 'cur_' + m.id + '_' + idx;
+            const open = !!spoilerRevealed[skey];
+            if (t.spoiler && !open) {
+              return `<button type="button" data-reveal="${esc(skey)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-amber-300 hover:bg-slate-800">【有雷冷知識】點擊顯示</button>`;
+            }
+            return `<p class="text-xs text-slate-200 bg-slate-900/70 rounded-lg px-2.5 py-1.5 leading-relaxed">${t.spoiler ? '<span class="text-amber-300 font-bold mr-1">【有雷】</span>' : ''}${esc(t.text)}</p>`;
+          }).join('')}
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-1.5">
-            <p class="font-bold text-slate-200">導演 / 主創（點擊反查）</p>
-            <div class="flex flex-wrap gap-1.5">${(it.directors||[]).map(n=>`<button type="button" data-auto-tag="${esc(n)}" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${esc(n)}</button>`).join('') || '<span class="text-slate-500">未知</span>'}</div>
-            <p class="font-bold text-slate-200 pt-1">主演（點擊反查）</p>
-            <div class="flex flex-wrap gap-1.5">${(it.cast||[]).map(n=>`<button type="button" data-auto-tag="${esc(n)}" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${esc(n)}</button>`).join('') || '<span class="text-slate-500">未知</span>'}</div>
-          </div>
-          <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-1.5">
+          <div class="rounded-xl bg-[#080E1A] border border-slate-800 p-3 space-y-1">
             <p class="font-bold text-slate-200">同導演／主創其他作品</p>
-            <ul class="space-y-1">${same || '<li class="text-slate-500">更新 fetch_tmdb.py 後自動補齊</li>'}</ul>
+            ${(m.sameDirectorWorks || []).map(w => `<p class="text-[11px] text-slate-300">· ${esc(w.title)}（${esc(w.year)}）${w.note ? ' — ' + esc(w.note) : ''}</p>`).join('')}
+          </div>
+          <div class="rounded-xl bg-[#080E1A] border border-slate-800 p-3 space-y-1">
+            <p class="font-bold text-slate-200">關聯推薦</p>
+            ${(m.relatedTitles || []).map(r => `<p class="text-[11px] text-slate-300">· <span class="text-amber-200 font-bold">${esc(r.title)}</span>：${esc(r.reason)}</p>`).join('')}
           </div>
         </div>
-        ${(it.related && it.related.length) ? `<div class="text-xs"><p class="font-bold text-slate-200 mb-1.5">相關推薦</p><div class="flex flex-wrap gap-1.5">${it.related.map(r=>`<span class="px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700">${esc(r.title)}</span>`).join('')}</div></div>` : ''}
+
+        ${(m.sources && m.sources.length) ? `
+          <div class="pt-1 flex flex-wrap gap-2 text-[10px] text-slate-400">
+            <span>來源：</span>
+            ${m.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="text-sky-300 hover:underline">${esc(s.label)}</a>`).join('')}
+          </div>
+        ` : ''}
       `;
+
+      document.getElementById('modalBody').innerHTML = html;
       document.getElementById('detailModal').classList.remove('hidden');
+
+      bindTrackingEvents(uid, () => openCuratedModal(m));
+      document.querySelectorAll('[data-reveal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          spoilerRevealed[btn.dataset.reveal] = true;
+          openCuratedModal(m);
+        });
+      });
+      const copyBtn = document.getElementById('btnCopyCuratedMuse');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          copyText(buildMusePrompt(m.twTitle, m.originalTitle, m.yearLabel, m.type), '已複製指令，可貼給 Muse／Gemini');
+        });
+      }
     }
 
-    function openCuratedModal(id) {
-      state.modalMode = 'curated'; state.modalId = id; state.showSpoilers = false;
-      renderCuratedModal();
-      document.getElementById('detailModal').classList.remove('hidden');
+    function closeModal() {
+      document.getElementById('detailModal').classList.add('hidden');
     }
-    function renderCuratedModal() {
-      const it = MEDIA_ITEMS.find(x => x.id === state.modalId); if (!it) return;
-      document.getElementById('detailBody').innerHTML = `
-        <div class="space-y-1 pr-6">
-          <div class="flex flex-wrap gap-1">${it.platforms.map(p=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/35">${esc(p)}</span>`).join('')}</div>
-          <h2 class="text-2xl font-black text-white">${esc(it.twTitle)}</h2>
-          <p class="text-xs text-slate-400 italic">${esc(it.originalTitle)} · ${esc(it.yearLabel)} · ${esc(it.seasonsOrRuntime)}</p>
-          <p class="text-xs text-slate-300">${esc(it.streamingNote)}</p>
-        </div>
-        ${renderPersonalEditor('cur_' + it.id, it.twTitle, it.originalTitle, it.yearLabel)}
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-1.5">
-            <p class="font-bold text-emerald-300">口碑共識</p>
-            <p class="text-slate-300 leading-relaxed">${esc(it.reviewConsensus)}</p>
-          </div>
-          <div class="rounded-xl bg-rose-500/10 border border-rose-500/25 p-3 space-y-1.5">
-            <p class="font-bold text-rose-300">誠實勸退點</p>
-            <ul class="list-disc pl-4 space-y-1 text-rose-100">${it.cons.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
-          </div>
-        </div>
-        <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-2 text-xs">
-          <p class="font-bold text-amber-300">同導演其他代表作</p>
-          <ul class="space-y-1">${it.sameDirectorWorks.map(w=>`<li class="flex justify-between"><span>${esc(w.title)} · ${esc(w.note)}</span><span class="text-amber-400">${esc(w.year)}</span></li>`).join('')}</ul>
-        </div>
-        <div class="rounded-xl bg-[#0C1322] border border-slate-800 p-3 space-y-2 text-xs">
-          <div class="flex justify-between items-center">
-            <p class="font-bold text-white">幕後冷知識與彩蛋</p>
-            <button type="button" id="btnToggleSpoiler" class="px-2.5 py-0.5 rounded-full border text-[11px] ${state.showSpoilers?'bg-rose-500/20 text-rose-300 border-rose-500/40':'bg-slate-800 text-slate-300 border-slate-600'}">${state.showSpoilers?'重新遮蔽劇透':'解鎖含劇透彩蛋'}</button>
-          </div>
-          <ul class="space-y-1.5">${it.trivia.map(t=>`<li class="rounded-lg bg-[#090D16] p-2"><span class="text-[10px] px-1.5 py-0.5 rounded mr-1.5 ${t.spoiler?'bg-rose-500/20 text-rose-300':'bg-emerald-500/20 text-emerald-300'}">${t.spoiler?'含劇透':'無雷'}</span><span class="${t.spoiler&&!state.showSpoilers?'spoiler-blur':''}">${esc(t.text)}</span></li>`).join('')}</ul>
-        </div>
-        <div class="flex flex-wrap gap-1.5">${it.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700">${esc(s.label)} ↗</a>`).join('')}</div>
-      `;
-    }
-
-    function updatePromptBox() {
-      const v = document.getElementById('promptTitles').value.trim() || '夢響年代、末日地堡、信號（Signal）';
-      document.getElementById('promptOut').value = `請幫我查證以下作品（台灣語境、繁體中文、預設防雷、未確認標 UNVERIFIED）：\n片單：${v}\n每部含：台灣片名／原文／集數或片長／台灣上架平台／IMDb・爛番茄・豆瓣評分／口碑共識／2 個誠實勸退點／同導演 2–3 部代表作／主創與主演／3 部相關推薦／3 則冷知識（標註無雷或含劇透）／來源網址。`;
-    }
-
-    // ---- EVENTS ----
-    document.querySelectorAll('[data-main-tab]').forEach(btn => btn.onclick = () => {
-      state.mainTab = btn.dataset.mainTab; renderMainTabs();
-      if (state.mainTab === 'auto') renderAuto();
-      else if (state.mainTab === 'curated') renderCurated();
-      else renderCharts();
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('detailModal').addEventListener('click', e => {
+      if (e.target.id === 'detailModal') closeModal();
     });
-    document.getElementById('autoSearch').oninput = e => { state.autoSearch = e.target.value; renderAuto(); };
-    document.getElementById('autoSort').onchange = e => { state.autoSort = e.target.value; renderAuto(); };
-    document.getElementById('autoPlatformPills').onclick = e => { const b = e.target.closest('[data-ap]'); if (!b) return; state.autoPlatform = b.dataset.ap; renderAuto(); };
-    document.getElementById('autoSubPills').onclick = e => { const b = e.target.closest('[data-as]'); if (!b) return; state.autoSub = b.dataset.as; renderAuto(); };
-    document.getElementById('btnClearAutoTag').onclick = () => { state.autoTag = ''; renderAuto(); };
-    document.getElementById('autoGrid').onclick = e => { const c = e.target.closest('[data-open-auto]'); if (c) openAutoModal(c.dataset.openAuto); };
 
-    document.getElementById('curatedSearch').oninput = e => { state.curatedSearch = e.target.value; renderCurated(); };
-    document.getElementById('curatedPlatformPills').onclick = e => { const b = e.target.closest('[data-cp]'); if (!b) return; state.curatedPlatform = b.dataset.cp; renderCurated(); };
-    document.getElementById('curatedStatusPills').onclick = e => { const b = e.target.closest('[data-cs]'); if (!b) return; state.curatedStatus = b.dataset.cs; renderCurated(); };
-    document.getElementById('curatedGrid').onclick = e => { const c = e.target.closest('[data-open-cur]'); if (c) openCuratedModal(c.dataset.openCur); };
+    // ==================== UTILITY MODALS ====================
+    function openUtil(title, bodyHtml) {
+      document.getElementById('utilTitle').textContent = title;
+      document.getElementById('utilBody').innerHTML = bodyHtml;
+      document.getElementById('utilModal').classList.remove('hidden');
+    }
+    document.getElementById('btnCloseUtil').addEventListener('click', () => document.getElementById('utilModal').classList.add('hidden'));
+    document.getElementById('utilModal').addEventListener('click', e => {
+      if (e.target.id === 'utilModal') document.getElementById('utilModal').classList.add('hidden');
+    });
 
-    document.getElementById('chartPlatformTabs').onclick = e => { const b = e.target.closest('[data-chp]'); if (!b) return; state.chartPlatform = b.dataset.chp; renderCharts(); };
-    document.getElementById('chartCatToggle').onclick = e => { const b = e.target.closest('[data-chc]'); if (!b) return; state.chartCat = b.dataset.chc; renderCharts(); };
-    document.getElementById('chartSearch').oninput = e => { state.chartSearch = e.target.value; renderCharts(); };
-    document.getElementById('chartsGrid').onclick = e => {
-      const lib = e.target.closest('[data-ch-lib]'); if (lib) { openCuratedModal(lib.dataset.chLib); return; }
-      const q = e.target.closest('[data-ch-q]');
-      if (q) {
-        const t = q.dataset.chQ; const idx = state.queue.indexOf(t);
-        if (idx >= 0) state.queue.splice(idx, 1); else state.queue.push(t);
-        saveQueue(); updateQueueBadge(); renderCharts();
-      }
-    };
+    document.getElementById('btnExpandPrompt').addEventListener('click', () => {
+      openUtil('＋擴充片單指令產生器', `
+        <p class="text-slate-300 leading-relaxed">輸入你想擴充的主題或某部片名，一鍵產生「去識別化指令」貼給 Muse 或 Gemini 幫你挖出評分、勸退點與冷知識。</p>
+        <input id="expTopic" type="text" placeholder="例：2026 懸疑韓劇、短篇神劇、或指定片名" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        <button type="button" id="btnCopyExp" class="w-full py-2 rounded-xl text-xs font-bold bg-indigo-500 text-white hover:bg-indigo-400">複製擴充指令</button>
+      `);
+      document.getElementById('btnCopyExp').addEventListener('click', () => {
+        const topic = document.getElementById('expTopic').value.trim() || '近期台灣串流高評價短篇影集／電影';
+        const prompt = `請幫我針對「${topic}」做去識別化整理（不帶任何個人隱私資訊），推薦 5 部台灣正版串流可看的優質作品。每部請提供：\n1. 片名（中／英）、年份、類型、集數／片長、台灣串流平台\n2. 公開可查的 IMDb / 爛番茄 / 豆瓣評分（查不到的請標「待確認」）\n3. 1～2 個誠實勸退點\n4. 1 則無雷冷知識`;
+        copyText(prompt, '已複製擴充片單指令');
+      });
+    });
 
-    document.getElementById('btnCloseDetail').onclick = () => document.getElementById('detailModal').classList.add('hidden');
-    document.getElementById('detailModal').onclick = e => { if (e.target.id === 'detailModal') e.target.classList.add('hidden'); };
-    document.getElementById('detailBody').onclick = e => {
-      const nid = state.modalMode === 'auto' ? state.modalId : ('cur_' + state.modalId);
-      if (e.target.closest('#btnToggleSpoiler')) { state.showSpoilers = !state.showSpoilers; renderCuratedModal(); return; }
-      const ask = e.target.closest('[data-ask-muse]');
-      if (ask) {
-        const [t, o, y] = ask.dataset.askMuse.split('||');
-        copyText(`請幫我查一下台灣觀眾對《${t}》（${o}，${y}）的真實評價，聚焦公開影評或 Threads 的優點與 2 個誠實勸退點，以及無雷冷知識。資料不足請標註待確認。`, '已複製給 Muse 的指令');
-        return;
-      }
-      const st = e.target.closest('[data-m-status]');
-      if (st) { state.notes[nid] = { ...getNote(nid), status: st.dataset.mStatus }; saveNotes(); state.modalMode==='auto'?openAutoModal(state.modalId):renderCuratedModal(); renderAuto(); renderCurated(); toast('已更新狀態'); return; }
-      const sr = e.target.closest('[data-m-star]');
-      if (sr) { const v = Number(sr.dataset.mStar); state.notes[nid] = { ...getNote(nid), rating: getNote(nid).rating===v?0:v }; saveNotes(); state.modalMode==='auto'?openAutoModal(state.modalId):renderCuratedModal(); renderAuto(); return; }
-      const tg = e.target.closest('[data-auto-tag]');
-      if (tg) { state.autoTag = tg.dataset.autoTag; document.getElementById('detailModal').classList.add('hidden'); state.mainTab='auto'; renderMainTabs(); renderAuto(); toast('已反查：'+state.autoTag); }
-    };
-    document.getElementById('detailBody').oninput = e => {
-      const nid = state.modalMode === 'auto' ? state.modalId : ('cur_' + state.modalId);
-      if (e.target.id === 'mProgress') { state.notes[nid] = { ...getNote(nid), progress: e.target.value }; saveNotes(); }
-      if (e.target.id === 'mMemo') { state.notes[nid] = { ...getNote(nid), memo: e.target.value }; saveNotes(); }
-    };
+    document.getElementById('btnBackup').addEventListener('click', () => {
+      const jsonStr = JSON.stringify(state, null, 2);
+      openUtil('備份／還原個人筆記與補充', `
+        <p class="text-slate-300">包含你的「想看／進行中／已看完」、進度、星等、一句話備註，以及貼回卡片的「勸退點＆冷知識」補充。</p>
+        <div class="flex gap-2">
+          <button type="button" id="btnCopyBackup" class="flex-1 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">複製備份 JSON</button>
+          <button type="button" id="btnDownloadBackup" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600">下載 JSON 檔</button>
+        </div>
+        <textarea id="restoreBox" rows="4" placeholder="要還原時，把先前備份的 JSON 貼到這裡…" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl p-2.5 text-[11px] text-white font-mono focus:outline-none focus:border-emerald-400"></textarea>
+        <button type="button" id="btnDoRestore" class="w-full py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">從上方文字還原</button>
+      `);
+      document.getElementById('btnCopyBackup').addEventListener('click', () => copyText(jsonStr, '已複製備份 JSON'));
+      document.getElementById('btnDownloadBackup').addEventListener('click', () => {
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'watchlist-notes-backup.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      document.getElementById('btnDoRestore').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('restoreBox').value);
+          if (parsed && typeof parsed === 'object' && parsed.notes) {
+            state = parsed;
+            saveState();
+            renderAutoGrid();
+            toast('還原成功！');
+            document.getElementById('utilModal').classList.add('hidden');
+          } else {
+            toast('格式不正確，找不到 notes 欄位');
+          }
+        } catch (e) {
+          toast('JSON 解析失敗，請確認內容完整');
+        }
+      });
+    });
 
-    document.getElementById('btnOpenPrompt').onclick = () => {
-      if (state.queue.length) document.getElementById('promptTitles').value = state.queue.join('、');
-      updatePromptBox(); document.getElementById('promptModal').classList.remove('hidden');
-    };
-    document.getElementById('btnClosePrompt').onclick = () => document.getElementById('promptModal').classList.add('hidden');
-    document.getElementById('promptTitles').oninput = updatePromptBox;
-    document.getElementById('btnClearQueue').onclick = () => { state.queue=[]; saveQueue(); updateQueueBadge(); document.getElementById('promptTitles').value=''; updatePromptBox(); if(state.mainTab==='charts') renderCharts(); };
-    document.getElementById('btnCopyPrompt').onclick = () => copyText(document.getElementById('promptOut').value, '已複製擴充指令');
-
-    document.getElementById('btnOpenBackup').onclick = () => { document.getElementById('backupJson').value = JSON.stringify(state.notes, null, 2); document.getElementById('backupModal').classList.remove('hidden'); };
-    document.getElementById('btnCloseBackup').onclick = () => document.getElementById('backupModal').classList.add('hidden');
-    document.getElementById('btnCopyJson').onclick = () => copyText(document.getElementById('backupJson').value, '已複製筆記 JSON');
-    document.getElementById('btnImportJson').onclick = () => {
+    // ==================== BOOT ====================
+    async function boot() {
+      renderAutoFilters();
+      renderCurated();
+      renderCharts();
       try {
-        const p = JSON.parse(document.getElementById('backupJson').value);
-        if (!p || typeof p !== 'object' || Array.isArray(p)) return toast('JSON 格式錯誤');
-        state.notes = p; saveNotes(); document.getElementById('backupModal').classList.add('hidden'); renderAuto(); renderCurated(); toast('還原成功');
-      } catch (e) { toast('JSON 解析失敗'); }
-    };
+        const res = await fetch('./data/watchlist.json?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        autoItems = Array.isArray(data.items) ? data.items : [];
+        document.getElementById('updatedMeta').textContent =
+          `最後更新：${data.updated_at || '未知'}｜全面片庫共 ${autoItems.length} 部｜筆記存本機`;
+        renderAutoGrid();
+      } catch (err) {
+        document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（可先切換看精選深挖與三平台 Top 10）';
+        const msg = document.getElementById('autoStatusMsg');
+        msg.classList.remove('hidden');
+        msg.innerHTML = '無法讀取 <code>data/watchlist.json</code>（' + esc(err.message) + '）。若剛上傳檔案，請先確認 GitHub Actions 的 <b>Auto Update Watchlist</b> 已執行成功，並重新整理頁面。';
+        renderAutoGrid();
+      }
+    }
 
-    updateQueueBadge();
-    renderMainTabs();
-    renderCurated();
-    renderCharts();
-    fetch('./data/watchlist.json?t=' + Date.now()).then(r => {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    }).then(d => {
-      state.autoItems = Array.isArray(d.items) ? d.items : [];
-      document.getElementById('updatedMeta').textContent = `最後更新：${d.updated_at}｜自動片庫 ${state.autoItems.length} 部`;
-      document.getElementById('autoTabCount').textContent = `(${state.autoItems.length})`;
-      renderAuto();
-    }).catch(err => {
-      document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（精選與 Top 10 仍可用）';
-      const b = document.getElementById('errBanner'); b.classList.remove('hidden'); b.textContent = '自動片庫載入失敗：' + err.message;
-    });
+    boot();
   </script>
 </body>
 </html>
