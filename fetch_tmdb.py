@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
 """
-自動抓取 TMDB 台灣全面影劇/電影資料（V4 完整版），輸出 data/watchlist.json。
+自動抓取 TMDB 台灣全面影劇/電影資料，並透過免費 Gemini API 自動補上「勸退點＆冷知識」（V5）。
 特色：
-- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + 台灣主要訂閱平台 (Netflix / Apple TV / Max / Disney+ / Prime Video) + 高分經典
-- 每類上限 70 部（總計最多約 140 部）
-- 自動抓取 external_ids 產生精準 IMDb 直達網址 (imdb.com/title/tt...)
-- 自動抓取同導演／主創其他代表作（最多 3 部）
-- 自動抓取 YouTube 官方預告片連結
-- 自動區分 tw_flatrate（訂閱）、tw_rent（租借）
+- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + Netflix / Apple TV / Max / Disney+ / Prime Video + 高分經典（每類最多 70 部）
+- 讀取既有 data/watchlist.json 快取 ai_insight，已補過的影片不重複呼叫 AI，省額度又快
+- 自動使用 Gemini API（預設 gemini-3.5-flash-lite，失敗自動退回 gemini-3.8-flash）批次產生繁體中文「勸退點」＋「無雷/有雷冷知識」
+- 嚴格禁止 AI 編造評分數字；資料不足或剛上檔作品誠實標記「待確認」
+- 未設定 GEMINI_API_KEY 時仍可正常完成 TMDB 片庫更新
 只使用 Python 內建函式庫（不需 pip install）。
 """
 
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 
 API_BASE = "https://api.themoviedb.org/3"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+DEFAULT_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
 TW_TZ = timezone(timedelta(hours=8))
 TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max", "disney", "amazon prime")
 _PERSON_CACHE: dict[int, list[dict]] = {}
@@ -29,7 +32,7 @@ def tmdb_get(path: str, api_key: str, params: dict | None = None, lang: str = "z
     if params:
         q.update(params)
     url = f"{API_BASE}{path}?{urllib.parse.urlencode(q)}"
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "WatchlistAuto/4.0"})
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "WatchlistAuto/5.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
@@ -199,20 +202,17 @@ def collect_items(api_key: str, max_per_type: int = 70) -> list[dict]:
     for media_type in ("tv", "movie"):
         candidates: list[int] = []
 
-        # 1. 每週熱門趨勢
         try:
             add_ids(candidates, tmdb_get(f"/trending/{media_type}/week", api_key, {"page": 1}).get("results"))
         except Exception as exc:
             print(f"[WARN] trending {media_type} failed: {exc}")
 
-        # 2. 台灣院線熱映 / 播映中
         ep = "/movie/now_playing" if media_type == "movie" else "/tv/on_the_air"
         try:
             add_ids(candidates, tmdb_get(ep, api_key, {"region": "TW", "page": 1}).get("results"))
         except Exception as exc:
             print(f"[WARN] {ep} failed: {exc}")
 
-        # 3. 台灣主要訂閱平台熱門 (Netflix / Apple TV / Max / Disney+ / Prime Video)
         providers = get_tw_providers(api_key, media_type)
         if providers:
             provider_ids = "|".join(str(p["id"]) for p in providers)
@@ -233,7 +233,6 @@ def collect_items(api_key: str, max_per_type: int = 70) -> list[dict]:
                 except Exception as exc:
                     print(f"[WARN] discover {media_type} p{page} failed: {exc}")
 
-        # 4. 高分經典補齊
         try:
             add_ids(candidates, tmdb_get(f"/{media_type}/top_rated", api_key, {"region": "TW", "page": 1}).get("results"))
         except Exception as exc:
@@ -258,25 +257,186 @@ def collect_items(api_key: str, max_per_type: int = 70) -> list[dict]:
     return sorted(items_by_uid.values(), key=lambda x: x["popularity"], reverse=True)
 
 
+def load_cached_ai_insights(path: str) -> dict[str, dict]:
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            old = json.load(f)
+        cache = {}
+        for it in old.get("items", []):
+            uid = it.get("uid")
+            ins = it.get("ai_insight")
+            if uid and isinstance(ins, dict) and (ins.get("cons") or ins.get("trivia")):
+                cache[uid] = ins
+        return cache
+    except Exception as exc:
+        print(f"[WARN] Failed to load cached watchlist.json: {exc}")
+        return {}
+
+
+def call_gemini_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]:
+    slim = [
+        {
+            "uid": it["uid"],
+            "title": it["tw_title"],
+            "original_title": it["original_title"],
+            "year": it["year"],
+            "type": it["type_label"],
+            "genres": it["genres"],
+            "overview": it["overview"][:220],
+        }
+        for it in batch
+    ]
+    prompt = (
+        "你是嚴謹的台灣影劇整理助理。請針對以下每部作品，用繁體中文（台灣用語）輸出 JSON 陣列，"
+        "每個物件必須包含：\n"
+        "- uid: 原樣保留\n"
+        "- status: \"ok\" 或 \"待確認\"（若該作品資訊不足、未上映或你不確定，請填 \"待確認\"，切勿編造）\n"
+        "- cons: 字串陣列（2 條誠實的「勸退點」，如節奏、沉重度、血腥、門檻、評價兩極處；每條 35 字內；status 為待確認時給空陣列）\n"
+        "- trivia: 物件陣列（1～2 條，每條格式 {\"text\": \"...\", \"spoiler\": false或true}；只寫有把握的幕後製作或冷知識，最多 1 條 spoiler:true；不確定就給空陣列）\n"
+        "嚴格規則：絕對不要編造 IMDb、爛番茄、豆瓣分數或票房數字。\n\n"
+        "作品清單：\n" + json.dumps(slim, ensure_ascii=False)
+    )
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 4096,
+        },
+    }
+    url = f"{GEMINI_BASE}/{model}:generateContent"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+            "User-Agent": "WatchlistAuto/5.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    text = ""
+    candidates = data.get("candidates") or []
+    if candidates:
+        parts = (candidates[0].get("content") or {}).get("parts") or []
+        text = "".join(p.get("text", "") for p in parts).strip()
+    if not text:
+        return []
+    # Strip accidental markdown fences if any
+    if text.startswith("```"):
+        text = text.strip("`").lstrip("json").strip()
+    parsed = json.loads(text)
+    return parsed if isinstance(parsed, list) else []
+
+
+def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str, max_new: int = 40) -> int:
+    # 1. Restore cached AI insights
+    reused = 0
+    to_fetch = []
+    for it in items:
+        uid = it["uid"]
+        if uid in cached:
+            it["ai_insight"] = cached[uid]
+            reused += 1
+        else:
+            to_fetch.append(it)
+
+    print(f"[INFO] AI cache reused: {reused}, pending: {len(to_fetch)}")
+    if not api_key:
+        print("[INFO] GEMINI_API_KEY not set; skipping AI enrichment.")
+        return 0
+
+    custom_model = os.environ.get("GEMINI_MODEL", "").strip()
+    models = (custom_model,) + DEFAULT_GEMINI_MODELS if custom_model else DEFAULT_GEMINI_MODELS
+
+    targets = to_fetch[:max_new]
+    batch_size = 8
+    enriched = 0
+    today = datetime.now(TW_TZ).strftime("%Y-%m-%d")
+
+    for i in range(0, len(targets), batch_size):
+        batch = targets[i : i + batch_size]
+        rows = []
+        used_model = ""
+        for model in models:
+            try:
+                rows = call_gemini_batch(api_key, model, batch)
+                used_model = model
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = ""
+                try:
+                    err_body = exc.read().decode("utf-8", errors="replace")[:240]
+                except Exception:
+                    pass
+                print(f"[WARN] Gemini {model} HTTP {exc.code}: {err_body}")
+            except Exception as exc:
+                print(f"[WARN] Gemini {model} failed: {exc}")
+
+        if not rows:
+            print(f"[WARN] Batch {i//batch_size + 1} yielded no AI rows.")
+            continue
+
+        by_uid = {r.get("uid"): r for r in rows if isinstance(r, dict) and r.get("uid")}
+        for it in batch:
+            r = by_uid.get(it["uid"])
+            if not r:
+                continue
+            status = r.get("status") or "待確認"
+            cons = [str(c).strip() for c in (r.get("cons") or []) if str(c).strip()][:3]
+            trivia = []
+            for t in (r.get("trivia") or [])[:3]:
+                if isinstance(t, dict) and str(t.get("text") or "").strip():
+                    trivia.append({"text": str(t["text"]).strip(), "spoiler": bool(t.get("spoiler"))})
+                elif isinstance(t, str) and t.strip():
+                    trivia.append({"text": t.strip(), "spoiler": False})
+            it["ai_insight"] = {
+                "status": status,
+                "model": used_model,
+                "updated_at": today,
+                "cons": cons,
+                "trivia": trivia,
+            }
+            if cons or trivia:
+                enriched += 1
+
+        if i + batch_size < len(targets):
+            time.sleep(2)
+
+    print(f"[OK] Newly enriched via Gemini: {enriched}")
+    return enriched
+
+
 def main() -> int:
     api_key = os.environ.get("TMDB_API_KEY", "").strip()
     if not api_key:
         print("[ERROR] Missing TMDB_API_KEY environment variable.", file=sys.stderr)
         return 1
 
-    print("[INFO] Fetching comprehensive TMDB Taiwan data (V4)...")
-    items = collect_items(api_key, max_per_type=70)
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     os.makedirs("data", exist_ok=True)
+    out_path = os.path.join("data", "watchlist.json")
+    cached_ai = load_cached_ai_insights(out_path)
+
+    print("[INFO] Fetching comprehensive TMDB Taiwan data (V5)...")
+    items = collect_items(api_key, max_per_type=70)
+    enriched_count = enrich_with_gemini(items, cached_ai, gemini_key, max_new=40)
+
     payload = {
         "updated_at": datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M UTC+8"),
-        "source": "TMDB API v3 (watch_region=TW, language=zh-TW)",
+        "source": "TMDB API v3 (watch_region=TW, language=zh-TW)" + (" + Gemini API" if gemini_key else ""),
         "count": len(items),
+        "ai_enriched_count": sum(1 for x in items if isinstance(x.get("ai_insight"), dict) and (x["ai_insight"].get("cons") or x["ai_insight"].get("trivia"))),
+        "ai_new_this_run": enriched_count,
         "items": items,
     }
-    out_path = os.path.join("data", "watchlist.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"[OK] Saved {len(items)} items to {out_path}")
+    print(f"[OK] Saved {len(items)} items to {out_path} (AI total: {payload['ai_enriched_count']})")
     return 0
 
 

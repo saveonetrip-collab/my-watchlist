@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>觀影戰情室 V4（全面自動片庫＋詳情一站式）</title>
+  <title>觀影戰情室 V5（全面自動片庫＋AI 自動勸退＆冷知識）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
@@ -29,7 +29,7 @@
     <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-2.5 space-y-2.5">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室 <span class="text-amber-400">V4</span></h1>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室 <span class="text-amber-400">V5</span></h1>
           <p id="updatedMeta" class="text-[11px] sm:text-xs text-slate-400 truncate">正在讀取最新自動片庫…</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -820,9 +820,10 @@
       grid.innerHTML = list.map(it => {
         const n = getNote(it.uid);
         const curated = findCuratedMatch(it);
+        const hasAi = it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length));
         const badge = n.status
           ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-500/90 text-slate-950 text-[10px] font-black">${esc(n.status)}</span>`
-          : (curated ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-400/95 text-slate-950 text-[10px] font-black">已深挖</span>` : (n.customInfo ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>` : ''));
+          : (curated ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-400/95 text-slate-950 text-[10px] font-black">已深挖</span>` : (n.customInfo ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>` : (hasAi ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>` : '')));
         const platTag = (it.tw_flatrate && it.tw_flatrate[0]) ? it.tw_flatrate[0].replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime') : '';
         return `
           <article data-open-auto="${esc(it.uid)}" class="group cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl overflow-hidden transition flex flex-col">
@@ -1073,10 +1074,41 @@
           </div>
         </div>
       ` : `
+        ${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length))) ? `
+        <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-black text-sky-200">AI 自動整理：勸退點＆冷知識</h4>
+              <p class="text-[10px] text-slate-400">更新於 ${esc(it.ai_insight.updated_at || '')}｜非即時 PTT/Threads 爬蟲，評分請以上方 IMDb／TMDB 為準。</p>
+            </div>
+          </div>
+          ${(it.ai_insight.cons && it.ai_insight.cons.length) ? `
+            <div class="space-y-1">
+              <p class="text-[11px] font-bold text-rose-300">誠實勸退點</p>
+              <ul class="list-disc pl-4 space-y-1 text-xs text-slate-200 leading-relaxed">
+                ${it.ai_insight.cons.map(c => `<li>${esc(c)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+          ${(it.ai_insight.trivia && it.ai_insight.trivia.length) ? `
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold text-sky-300">幕後冷知識</p>
+              ${it.ai_insight.trivia.map((t, idx) => {
+                const skey = 'ai_' + it.uid + '_' + idx;
+                const open = !!spoilerRevealed[skey];
+                if (t.spoiler && !open) {
+                  return `<button type="button" data-reveal="${esc(skey)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-amber-300 hover:bg-slate-800">【有雷冷知識】點擊顯示</button>`;
+                }
+                return `<p class="text-xs text-slate-200 bg-slate-900/70 rounded-lg px-2.5 py-1.5 leading-relaxed">${t.spoiler ? '<span class="text-amber-300 font-bold mr-1">【有雷】</span>' : ''}${esc(t.text)}</p>`;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+        ` : ''}
         <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-xs font-black text-indigo-200">勸退點＆冷知識（本片尚未自動收錄）</h4>
+              <h4 class="text-xs font-black text-indigo-200">${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length))) ? '想交叉查證 Threads 真實風評？' : (it.ai_insight && it.ai_insight.status === '待確認' ? '勸退點＆冷知識（AI 標記待確認）' : '勸退點＆冷知識（尚未自動補齊）')}</h4>
               <p class="text-[10px] text-slate-400">一鍵複製指令問 Muse／Gemini，回來貼上即可永久保存在這張卡片裡。</p>
             </div>
             <div class="flex items-center gap-1.5">
@@ -1378,8 +1410,9 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         autoItems = Array.isArray(data.items) ? data.items : [];
+        const aiCnt = typeof data.ai_enriched_count === 'number' ? data.ai_enriched_count : autoItems.filter(x => x.ai_insight && ((x.ai_insight.cons && x.ai_insight.cons.length) || (x.ai_insight.trivia && x.ai_insight.trivia.length))).length;
         document.getElementById('updatedMeta').textContent =
-          `最後更新：${data.updated_at || '未知'}｜全面片庫共 ${autoItems.length} 部｜筆記存本機`;
+          `最後更新：${data.updated_at || '未知'}｜共 ${autoItems.length} 部（AI 已補 ${aiCnt} 部）`;
         renderAutoGrid();
       } catch (err) {
         document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（可先切換看精選深挖與三平台 Top 10）';
