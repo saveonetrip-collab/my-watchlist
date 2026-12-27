@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-自動抓取 TMDB 台灣全面影劇/電影資料，並透過免費 Gemini API 自動補上「勸退點＆冷知識」（V5）。
+自動抓取 TMDB 台灣全面影劇/電影資料，並透過 Groq API 自動補上「勸退點＆冷知識」（V5）。
 特色：
 - 全面覆蓋：每週熱門 + 台灣熱映/播映中 + Netflix / Apple TV / Max / Disney+ / Prime Video + 高分經典（每類最多 70 部）
 - 讀取既有 data/watchlist.json 快取 ai_insight，已補過的影片不重複呼叫 AI，省額度又快
-- 自動使用 Gemini API（預設 gemini-3.5-flash-lite，失敗自動退回 gemini-3.8-flash）批次產生繁體中文「勸退點」＋「無雷/有雷冷知識」
+- 自動使用 Groq API（openai/gpt-oss-120b，失敗自動退回 qwen/qwen3.8-27b、openai/gpt-oss-20b）批次產生繁體中文「勸退點」＋「無雷/有雷冷知識」
+- 每批處理 5 部作品，依提示詞長度與輸出上限控制 60 秒 token 預算，降低觸及 API 速率限制的風險
 - 嚴格禁止 AI 編造評分數字；資料不足或剛上檔作品誠實標記「待確認」
-- 未設定 GEMINI_API_KEY 時仍可正常完成 TMDB 片庫更新
+- 未設定 GROQ_API_KEY 時仍可正常完成 TMDB 片庫更新，並沿用既有 AI 快取
 只使用 Python 內建函式庫（不需 pip install）。
 """
 
@@ -20,8 +21,14 @@ import urllib.request
 from datetime import datetime, timezone, timedelta
 
 API_BASE = "https://api.themoviedb.org/3"
-GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_GROQ_MODELS = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
+GROQ_MAX_ATTEMPTS = 3
+GROQ_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+GROQ_TPM_LIMIT = 8000
+GROQ_TPM_WINDOW_SECONDS = 60
+GROQ_MAX_OUTPUT_TOKENS = 1024
+_GROQ_TOKEN_REQUESTS: list[tuple[float, int]] = []
 TW_TZ = timezone(timedelta(hours=8))
 TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max", "disney", "amazon prime")
 _PERSON_CACHE: dict[int, list[dict]] = {}
@@ -275,7 +282,24 @@ def load_cached_ai_insights(path: str) -> dict[str, dict]:
         return {}
 
 
-def call_gemini_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]:
+def wait_for_groq_token_budget(estimated_tokens: int) -> None:
+    while True:
+        now = time.monotonic()
+        _GROQ_TOKEN_REQUESTS[:] = [
+            (timestamp, tokens)
+            for timestamp, tokens in _GROQ_TOKEN_REQUESTS
+            if now - timestamp < GROQ_TPM_WINDOW_SECONDS
+        ]
+        used_tokens = sum(tokens for _, tokens in _GROQ_TOKEN_REQUESTS)
+        if used_tokens + estimated_tokens <= GROQ_TPM_LIMIT:
+            _GROQ_TOKEN_REQUESTS.append((now, estimated_tokens))
+            return
+        wait = GROQ_TPM_WINDOW_SECONDS - (now - _GROQ_TOKEN_REQUESTS[0][0])
+        print(f"[INFO] Groq token budget reached; waiting {wait:.1f}s.")
+        time.sleep(max(wait, 0.1))
+
+
+def call_groq_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]:
     slim = [
         {
             "uid": it["uid"],
@@ -299,41 +323,82 @@ def call_gemini_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]
         "作品清單：\n" + json.dumps(slim, ensure_ascii=False)
     )
     body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "maxOutputTokens": 4096,
-        },
+        "model": model,
+        "messages": [
+            {"role": "system", "content": "你是嚴謹的台灣影劇整理助理，只能輸出 JSON 陣列。"},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": GROQ_MAX_OUTPUT_TOKENS,
     }
-    url = f"{GEMINI_BASE}/{model}:generateContent"
+    estimated_tokens = len(prompt) + GROQ_MAX_OUTPUT_TOKENS
+    if estimated_tokens > GROQ_TPM_LIMIT:
+        print(f"[WARN] Groq prompt estimate ({estimated_tokens} tokens) exceeds the per-minute budget.")
+        return []
     req = urllib.request.Request(
-        url,
+        GROQ_CHAT_COMPLETIONS_URL,
         data=json.dumps(body).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "x-goog-api-key": api_key,
+            "Authorization": f"Bearer {api_key}",
             "User-Agent": "WatchlistAuto/5.0",
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    for attempt in range(GROQ_MAX_ATTEMPTS):
+        wait_for_groq_token_budget(estimated_tokens)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in GROQ_RETRYABLE_STATUS_CODES or attempt + 1 >= GROQ_MAX_ATTEMPTS:
+                raise
+            retry_after = 0
+            try:
+                retry_after = float(exc.headers.get("Retry-After", "0"))
+            except (TypeError, ValueError):
+                pass
+            delay = min(max(2 ** (attempt + 1), retry_after), 30)
+            print(f"[WARN] Groq HTTP {exc.code}; retrying in {delay:g}s ({attempt + 1}/{GROQ_MAX_ATTEMPTS - 1}).")
+            time.sleep(delay)
 
-    text = ""
-    candidates = data.get("candidates") or []
-    if candidates:
-        parts = (candidates[0].get("content") or {}).get("parts") or []
-        text = "".join(p.get("text", "") for p in parts).strip()
+    choices = data.get("choices") or []
+    choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+    message = choice.get("message") or {}
+    text = message.get("content") if isinstance(message, dict) else ""
+    text = text.strip() if isinstance(text, str) else ""
     if not text:
         return []
-    # Strip accidental markdown fences if any
+    while "<think>" in text:
+        think_start = text.find("<think>")
+        think_end = text.find("</think>", think_start)
+        if think_end < 0:
+            return []
+        text = text[:think_start] + text[think_end + len("</think>") :]
+    text = text.strip()
     if text.startswith("```"):
-        text = text.strip("`").lstrip("json").strip()
-    parsed = json.loads(text)
-    return parsed if isinstance(parsed, list) else []
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        print("[WARN] Groq response did not contain valid JSON.")
+        return []
+    if isinstance(parsed, list):
+        return parsed
+    if isinstance(parsed, dict):
+        if isinstance(parsed.get("items"), list):
+            return parsed["items"]
+        if parsed.get("uid"):
+            return [parsed]
+    return []
 
 
-def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str, max_new: int = 40) -> int:
+def enrich_with_groq(items: list[dict], cached: dict[str, dict], api_key: str, max_new: int = 40) -> int:
     # 1. Restore cached AI insights
     reused = 0
     to_fetch = []
@@ -347,14 +412,11 @@ def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str,
 
     print(f"[INFO] AI cache reused: {reused}, pending: {len(to_fetch)}")
     if not api_key:
-        print("[INFO] GEMINI_API_KEY not set; skipping AI enrichment.")
+        print("[INFO] GROQ_API_KEY not set; skipping AI enrichment.")
         return 0
 
-    custom_model = os.environ.get("GEMINI_MODEL", "").strip()
-    models = (custom_model,) + DEFAULT_GEMINI_MODELS if custom_model else DEFAULT_GEMINI_MODELS
-
     targets = to_fetch[:max_new]
-    batch_size = 8
+    batch_size = 5
     enriched = 0
     today = datetime.now(TW_TZ).strftime("%Y-%m-%d")
 
@@ -362,9 +424,9 @@ def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str,
         batch = targets[i : i + batch_size]
         rows = []
         used_model = ""
-        for model in models:
+        for model in DEFAULT_GROQ_MODELS:
             try:
-                rows = call_gemini_batch(api_key, model, batch)
+                rows = call_groq_batch(api_key, model, batch)
                 used_model = model
                 break
             except urllib.error.HTTPError as exc:
@@ -373,9 +435,9 @@ def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str,
                     err_body = exc.read().decode("utf-8", errors="replace")[:240]
                 except Exception:
                     pass
-                print(f"[WARN] Gemini {model} HTTP {exc.code}: {err_body}")
+                print(f"[WARN] Groq {model} HTTP {exc.code}: {err_body}")
             except Exception as exc:
-                print(f"[WARN] Gemini {model} failed: {exc}")
+                print(f"[WARN] Groq {model} failed: {exc}")
 
         if not rows:
             print(f"[WARN] Batch {i//batch_size + 1} yielded no AI rows.")
@@ -386,12 +448,14 @@ def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str,
             r = by_uid.get(it["uid"])
             if not r:
                 continue
-            status = r.get("status") or "待確認"
-            cons = [str(c).strip() for c in (r.get("cons") or []) if str(c).strip()][:3]
+            status = "ok" if r.get("status") == "ok" else "待確認"
+            raw_cons = r.get("cons")
+            cons = [str(c).strip() for c in raw_cons if str(c).strip()][:3] if isinstance(raw_cons, list) else []
             trivia = []
-            for t in (r.get("trivia") or [])[:3]:
+            raw_trivia = r.get("trivia")
+            for t in (raw_trivia[:3] if isinstance(raw_trivia, list) else []):
                 if isinstance(t, dict) and str(t.get("text") or "").strip():
-                    trivia.append({"text": str(t["text"]).strip(), "spoiler": bool(t.get("spoiler"))})
+                    trivia.append({"text": str(t["text"]).strip(), "spoiler": t.get("spoiler") is True})
                 elif isinstance(t, str) and t.strip():
                     trivia.append({"text": t.strip(), "spoiler": False})
             it["ai_insight"] = {
@@ -407,7 +471,7 @@ def enrich_with_gemini(items: list[dict], cached: dict[str, dict], api_key: str,
         if i + batch_size < len(targets):
             time.sleep(2)
 
-    print(f"[OK] Newly enriched via Gemini: {enriched}")
+    print(f"[OK] Newly enriched via Groq: {enriched}")
     return enriched
 
 
@@ -417,7 +481,7 @@ def main() -> int:
         print("[ERROR] Missing TMDB_API_KEY environment variable.", file=sys.stderr)
         return 1
 
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     os.makedirs("data", exist_ok=True)
     out_path = os.path.join("data", "watchlist.json")
     cached_ai = load_cached_ai_insights(out_path)
@@ -428,11 +492,11 @@ def main() -> int:
         print("[ERROR] TMDB returned no items; keeping existing watchlist.json unchanged.", file=sys.stderr)
         return 1
 
-    enriched_count = enrich_with_gemini(items, cached_ai, gemini_key, max_new=40)
+    enriched_count = enrich_with_groq(items, cached_ai, groq_key, max_new=40)
 
     payload = {
         "updated_at": datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M UTC+8"),
-        "source": "TMDB API v3 (watch_region=TW, language=zh-TW)" + (" + Gemini API" if gemini_key else ""),
+        "source": "TMDB API v3 (watch_region=TW, language=zh-TW)" + (" + Groq API" if groq_key else ""),
         "count": len(items),
         "ai_enriched_count": sum(1 for x in items if isinstance(x.get("ai_insight"), dict) and (x["ai_insight"].get("cons") or x["ai_insight"].get("trivia"))),
         "ai_new_this_run": enriched_count,
