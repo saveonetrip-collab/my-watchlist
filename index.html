@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>觀影戰情室 V6.2（封版完整版）</title>
+  <title>觀影戰情室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
@@ -29,13 +29,13 @@
     <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-2.5 space-y-2.5">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室 <span class="text-amber-400">V6.2</span></h1>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室</h1>
           <p id="updatedMeta" class="text-[11px] sm:text-xs text-slate-400 leading-snug">正在讀取最新自動片庫…</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="btnAiKey" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/40 hover:bg-fuchsia-500/30 transition">🔑 AI Key</button>
           <button type="button" id="btnExpandPrompt" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-500/30 transition">擴充</button>
-          <button type="button" id="btnBackup" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">備份</button>
+          <button type="button" id="btnBackup" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">匯出／匯入我的紀錄</button>
         </div>
       </div>
 
@@ -65,6 +65,10 @@
         <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         <!-- Type / Length / Status Pills -->
         <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" id="btnQuickSurprise" class="px-3 py-2 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15 hover:bg-amber-300 transition">✨ 大吃一驚</button>
+          <button type="button" id="btnTonightPick" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:border-amber-400 transition">🎲 今晚幫我決定</button>
+        </div>
 
         <!-- Active cross-filter tag -->
         <div id="activeTagBar" class="hidden items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 text-xs text-amber-200">
@@ -1038,7 +1042,7 @@
     document.getElementById('btnCopyTasteList').addEventListener('click', runAiDeepRecommendation);
 
     // ==================== DETAIL MODALS ====================
-    const QUICK_FEELING_TAGS = ['超爽', '催淚', '燒腦', '下飯', '節奏慢', '看完就忘'];
+    const QUICK_FEELING_TAGS = ['超爽', '超好笑', '催淚', '超虐', '燒腦', '神反轉', '療癒', '下飯', '緊張刺激', '適合全家', '二刷', '節奏慢', '看完就忘', '棄劇', '爛尾', '普通', '演技好', '配樂讚'];
 
     function toggleQuickTagNote(note, tag) {
       const marker = `【${tag}】`;
@@ -1062,10 +1066,10 @@
           </div>
           <div class="space-y-1">
             <p class="text-[10px] text-slate-400">快速感想標籤（可點擊加入／移除）</p>
-            <div class="flex flex-wrap gap-1">
+            <div class="flex flex-wrap gap-1.5">
               ${QUICK_FEELING_TAGS.map(tag => {
                 const selected = note.includes(`【${tag}】`);
-                return `<button type="button" data-quick-tag="${esc(tag)}" class="px-2 py-1 rounded-full text-[10px] font-bold border ${selected ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-amber-400'}">${esc(tag)}</button>`;
+                return `<button type="button" data-quick-tag="${esc(tag)}" class="max-w-full shrink-0 px-2 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${selected ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-amber-400'}">${esc(tag)}</button>`;
               }).join('')}
             </div>
           </div>
@@ -1118,8 +1122,21 @@
       });
     }
 
+    function platformSearchUrl(platform, title) {
+      const name = String(platform || '').trim();
+      const normalized = name.toLowerCase().replace(/\s+/g, ' ');
+      const encodedTitle = encodeURIComponent(title);
+      if (normalized.includes('netflix')) return `https://www.netflix.com/search?q=${encodedTitle}`;
+      if (normalized.includes('disney')) return `https://www.disneyplus.com/search?q=${encodedTitle}`;
+      if (normalized === 'max' || normalized.includes('hbo max')) return `https://www.max.com/search?q=${encodedTitle}`;
+      if (normalized.includes('apple tv')) return `https://tv.apple.com/search?term=${encodedTitle}`;
+      if (normalized.includes('prime') || normalized.includes('amazon')) return `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodedTitle}`;
+      return `https://www.google.com/search?q=${encodeURIComponent(`${title} 台灣 串流`)}`;
+    }
+
     function openAutoModal(it) {
       const n = getNote(it.uid);
+      const title = it.tw_title || it.original_title || '';
       const searchQ = encodeURIComponent(it.original_title || it.tw_title);
       const imdbHref = it.imdb_url ? it.imdb_url : `https://www.imdb.com/find/?q=${searchQ}`;
       const rtHref = `https://www.rottentomatoes.com/search?search=${searchQ}`;
@@ -1189,8 +1206,9 @@
             <p class="text-xs text-slate-300">★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.year)} · ${esc(it.length_label || '')}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">
               ${(it.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(g)}</span>`).join('')}
-              ${(it.tw_flatrate || []).map(p => `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-bold">訂閱・${esc(p)}</span>`).join('')}
-              ${(it.tw_rent || []).map(p => `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[10px]">租借・${esc(p)}</span>`).join('')}
+              ${(it.tw_flatrate || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-bold hover:border-emerald-300">訂閱・${esc(p)} ↗</a>`).join('')}
+              ${(it.tw_rent || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[10px] hover:border-sky-300">租借・${esc(p)} ↗</a>`).join('')}
+              ${(!(it.tw_flatrate || []).length && !(it.tw_rent || []).length) ? `<a href="https://www.google.com/search?q=${encodeURIComponent(`${title} 線上看 台灣`)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-500/35 text-[10px] font-bold hover:border-sky-300">搜台灣哪裡看 ↗</a>` : ''}
             </div>
           </div>
         </div>
@@ -1302,6 +1320,35 @@
       if (e.target.id === 'detailModal') closeModal();
     });
 
+    function openTonightPick() {
+      const wanted = Object.entries(state.notes || {})
+        .filter(([, n]) => n && n.status === '想看')
+        .map(([uid, n]) => ({ uid, n, item: autoItems.find(it => it.uid === uid) }))
+        .filter(row => row.item || row.n.meta);
+      if (wanted.length) {
+        const pick = wanted[Math.floor(Math.random() * wanted.length)];
+        toast('今晚抽片：從「想看」清單抽出');
+        if (pick.item) openAutoModal(pick.item);
+        else if (pick.n.meta.kind === 'airec') {
+          const m = pick.n.meta;
+          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con });
+        } else if (pick.n.meta.kind === 'chart') {
+          const m = pick.n.meta;
+          openChartModal({ twTitle: m.title, originalTitle: m.original_title, genre: m.genre, hook: m.hook, url: m.url, rank: m.rank });
+        }
+        return;
+      }
+
+      const visible = getFilteredAuto();
+      if (!visible.length) {
+        toast('目前畫面沒有可抽選的作品');
+        return;
+      }
+      const pick = visible[Math.floor(Math.random() * visible.length)];
+      toast('今晚抽片：從目前畫面列表抽出');
+      openAutoModal(pick);
+    }
+
     // ==================== UTILITY MODALS ====================
     function openUtil(title, bodyHtml) {
       document.getElementById('utilTitle').textContent = title;
@@ -1312,6 +1359,34 @@
     document.getElementById('utilModal').addEventListener('click', e => {
       if (e.target.id === 'utilModal') document.getElementById('utilModal').classList.add('hidden');
     });
+
+    function serializeWatchlistBackup(currentState) {
+      return JSON.stringify(currentState, null, 2);
+    }
+
+    function parseWatchlistBackup(jsonText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(jsonText);
+      } catch (e) {
+        throw new Error('JSON 解析失敗，請確認內容完整');
+      }
+      const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+      const validNotes = isRecord(parsed) && isRecord(parsed.notes) &&
+        Object.values(parsed.notes).every(note => isRecord(note) &&
+          (note.status === undefined || typeof note.status === 'string') &&
+          (note.progress === undefined || typeof note.progress === 'string') &&
+          (note.rating === undefined || (typeof note.rating === 'number' && Number.isFinite(note.rating) && note.rating >= 0 && note.rating <= 5)) &&
+          (note.note === undefined || typeof note.note === 'string') &&
+          (note.customInfo === undefined || typeof note.customInfo === 'string') &&
+          (note.meta === undefined || isRecord(note.meta)));
+      if (!validNotes) throw new Error('格式不正確，請確認 notes 與每筆紀錄欄位');
+      const notes = Object.create(null);
+      Object.entries(parsed.notes).forEach(([uid, note]) => {
+        notes[uid] = { status: '', progress: '', rating: 0, note: '', customInfo: '', ...note };
+      });
+      return { notes };
+    }
 
     document.getElementById('btnExpandPrompt').addEventListener('click', () => {
       openUtil('＋擴充片單指令產生器', `
@@ -1327,7 +1402,7 @@
     });
 
     document.getElementById('btnBackup').addEventListener('click', () => {
-      const jsonStr = JSON.stringify(state, null, 2);
+      const jsonStr = serializeWatchlistBackup(state);
       openUtil('備份／還原個人筆記與補充', `
         <p class="text-slate-300">包含你的「想看／進行中／已看完」、進度、星等、一句話備註，以及貼回卡片的「勸退點＆冷知識」補充。</p>
         <div class="flex gap-2">
@@ -1348,18 +1423,15 @@
       });
       document.getElementById('btnDoRestore').addEventListener('click', () => {
         try {
-          const parsed = JSON.parse(document.getElementById('restoreBox').value);
-          if (parsed && typeof parsed === 'object' && parsed.notes) {
-            state = parsed;
-            saveState();
-            renderAutoGrid();
-            toast('還原成功！');
-            document.getElementById('utilModal').classList.add('hidden');
-          } else {
-            toast('格式不正確，找不到 notes 欄位');
-          }
+          const restoredState = parseWatchlistBackup(document.getElementById('restoreBox').value);
+          if (!confirm('還原將取代這個瀏覽器目前的觀影紀錄，確定要繼續嗎？')) return;
+          state = restoredState;
+          saveState();
+          renderAutoGrid();
+          toast('還原成功！');
+          document.getElementById('utilModal').classList.add('hidden');
         } catch (e) {
-          toast('JSON 解析失敗，請確認內容完整');
+          toast(e.message || '備份格式錯誤，未還原資料');
         }
       });
     });
@@ -1712,6 +1784,10 @@
     aiBtn.addEventListener('click', openAiKeyModal);
     const btnDeep = document.getElementById('btnAiDeepRec');
     if (btnDeep) btnDeep.addEventListener('click', runAiDeepRecommendation);
+    const btnQuickSurprise = document.getElementById('btnQuickSurprise');
+    if (btnQuickSurprise) btnQuickSurprise.addEventListener('click', () => runAiDeepRecommendation('surprise'));
+    const btnTonightPick = document.getElementById('btnTonightPick');
+    if (btnTonightPick) btnTonightPick.addEventListener('click', openTonightPick);
     const btnSurprise = document.getElementById('btnSurpriseRec');
     if (btnSurprise) btnSurprise.addEventListener('click', () => runAiDeepRecommendation('surprise'));
     const btnLastRec = document.getElementById('btnLastAiRec');
