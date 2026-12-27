@@ -2,7 +2,7 @@
 """
 自動抓取 TMDB 台灣全面影劇/電影資料，並透過 Groq API 自動補上「勸退點＆冷知識」（V5）。
 特色：
-- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + Netflix / Apple TV / Max / Disney+ / Prime Video + 高分經典（每類最多 70 部）
+- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + Netflix / Apple TV / Max / Disney+ / Prime Video + 高分經典（電影、影集各最多 150 部）
 - 讀取既有 data/watchlist.json 快取 ai_insight，已補過的影片不重複呼叫 AI，省額度又快
 - 自動使用 Groq API（openai/gpt-oss-120b，失敗自動退回 qwen/qwen3.8-27b、openai/gpt-oss-20b）批次產生繁體中文「勸退點」＋「無雷/有雷冷知識」
 - 每批處理 5 部作品，依提示詞長度與輸出上限控制 60 秒 token 預算，降低觸及 API 速率限制的風險
@@ -204,26 +204,33 @@ def add_ids(candidates: list[int], rows: list[dict]) -> None:
             candidates.append(tid)
 
 
-def collect_items(api_key: str, max_per_type: int = 70) -> list[dict]:
+def collect_items(api_key: str, max_per_type: int = 150) -> list[dict]:
     items_by_uid: dict[str, dict] = {}
     for media_type in ("tv", "movie"):
         candidates: list[int] = []
+        candidate_target = max_per_type + max(30, max_per_type // 3)
 
-        try:
-            add_ids(candidates, tmdb_get(f"/trending/{media_type}/week", api_key, {"page": 1}).get("results"))
-        except Exception as exc:
-            print(f"[WARN] trending {media_type} failed: {exc}")
+        for page in range(1, 6):
+            try:
+                add_ids(candidates, tmdb_get(f"/trending/{media_type}/week", api_key, {"page": page}).get("results"))
+            except Exception as exc:
+                print(f"[WARN] trending {media_type} p{page} failed: {exc}")
+                break
 
         ep = "/movie/now_playing" if media_type == "movie" else "/tv/on_the_air"
-        try:
-            add_ids(candidates, tmdb_get(ep, api_key, {"region": "TW", "page": 1}).get("results"))
-        except Exception as exc:
-            print(f"[WARN] {ep} failed: {exc}")
+        for page in range(1, 6):
+            try:
+                add_ids(candidates, tmdb_get(ep, api_key, {"region": "TW", "page": page}).get("results"))
+            except Exception as exc:
+                print(f"[WARN] {ep} p{page} failed: {exc}")
+                break
 
         providers = get_tw_providers(api_key, media_type)
         if providers:
             provider_ids = "|".join(str(p["id"]) for p in providers)
-            for page in (1, 2, 3):
+            for page in range(1, 11):
+                if len(candidates) >= candidate_target:
+                    break
                 try:
                     disc = tmdb_get(
                         f"/discover/{media_type}",
@@ -239,11 +246,16 @@ def collect_items(api_key: str, max_per_type: int = 70) -> list[dict]:
                     add_ids(candidates, disc.get("results"))
                 except Exception as exc:
                     print(f"[WARN] discover {media_type} p{page} failed: {exc}")
+                    break
 
-        try:
-            add_ids(candidates, tmdb_get(f"/{media_type}/top_rated", api_key, {"region": "TW", "page": 1}).get("results"))
-        except Exception as exc:
-            print(f"[WARN] top_rated {media_type} failed: {exc}")
+        for page in range(1, 6):
+            if len(candidates) >= candidate_target:
+                break
+            try:
+                add_ids(candidates, tmdb_get(f"/{media_type}/top_rated", api_key, {"region": "TW", "page": page}).get("results"))
+            except Exception as exc:
+                print(f"[WARN] top_rated {media_type} p{page} failed: {exc}")
+                break
 
         added = 0
         for tid in candidates:
@@ -487,7 +499,7 @@ def main() -> int:
     cached_ai = load_cached_ai_insights(out_path)
 
     print("[INFO] Fetching comprehensive TMDB Taiwan data (V5)...")
-    items = collect_items(api_key, max_per_type=70)
+    items = collect_items(api_key, max_per_type=150)
     if not items:
         print("[ERROR] TMDB returned no items; keeping existing watchlist.json unchanged.", file=sys.stderr)
         return 1
