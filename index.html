@@ -571,8 +571,8 @@
         if (!matchesPlatform(allProviders, autoFilter.platform)) return false;
 
         const n = getNote(it.uid);
-        if (autoFilter.pill === '熱映中' && it.theater_status !== 'now_playing' && !it.in_theaters) return false;
-        if (autoFilter.pill === '即將上映' && it.theater_status !== 'upcoming' && !it.is_theater_upcoming) return false;
+        if (autoFilter.pill === '熱映中' && it.theater_status !== 'now_playing') return false;
+        if (autoFilter.pill === '即將上映' && it.theater_status !== 'upcoming') return false;
         if (autoFilter.pill === 'Netflix 週榜' && !(Array.isArray(it.tags) && it.tags.includes('Netflix 台灣週榜'))) return false;
         if (isRecMode) {
           if (n.status === '已看完' || n.status === '進行中' || n.rating > 0) return false;
@@ -668,12 +668,12 @@
 
     function getSourceBadges(item) {
       const badges = [];
-      if (item.theater_status === 'now_playing' || item.in_theaters) {
+      if (item.theater_status === 'now_playing') {
         const screens = Number(item.theater_screens || 0);
         badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-400 text-slate-950 text-[10px] font-black">熱映中${screens ? ` · ${screens}廳` : ''}</span>`);
         if (item.is_rerelease) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black">經典重映</span>');
       }
-      if (item.theater_status === 'upcoming' || item.is_theater_upcoming) {
+      if (item.theater_status === 'upcoming') {
         const [, month = '', day = ''] = String(item.tw_release_date || item.release_date || '').match(/^\d{4}-(\d{2})-(\d{2})$/) || [];
         badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-black">即將上映${month && day ? ` ${month}/${day}` : ''}</span>`);
       }
@@ -715,10 +715,6 @@
         else if (hasAi) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>');
         const badges = statusBadges.length ? `<div class="absolute top-2 left-2 flex flex-col items-start gap-1 max-w-[calc(100%-1rem)]">${statusBadges.join('')}</div>` : '';
         const platTag = (it.tw_flatrate && it.tw_flatrate[0]) ? it.tw_flatrate[0].replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime') : '';
-        const theaterLinks = ['熱映中', '即將上映'].includes(autoFilter.pill) ? `
-          <div class="flex flex-wrap gap-1 pt-1" data-theater-links>
-            ${theaterLinkButtons(it.tw_title || it.original_title, true)}
-          </div>` : '';
         return `
           <article data-open-auto="${esc(it.uid)}" class="group cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl overflow-hidden transition flex flex-col">
             <div class="relative aspect-[2/3] bg-slate-900 overflow-hidden">
@@ -732,7 +728,6 @@
                 <p class="text-[11px] text-slate-400 mt-0.5">★ <span class="text-amber-400 font-bold">${it.rating || '—'}</span> · ${esc(it.type_label)} · ${esc(it.year)}</p>
               </div>
               <p class="text-[10px] text-slate-500 truncate">${rec ? `<span class="text-fuchsia-300 font-semibold">${esc(rec.reason)}</span>` : `${esc(it.length_label || '')}${n.rating >= 4 ? ` · <span class="text-emerald-400 font-bold">推 ${n.rating}★</span>` : (n.rating === 3 ? ` · <span class="text-slate-300">普通 3★</span>` : (n.rating >= 1 ? ` · <span class="text-rose-400 font-bold">不推 ${n.rating}★</span>` : ''))}`}</p>
-              ${theaterLinks}
             </div>
           </article>
         `;
@@ -991,7 +986,7 @@
       const rtHref = `https://www.rottentomatoes.com/search?search=${searchQ}`;
       const doubanHref = `https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(it.tw_title)}`;
       const trailerHref = it.trailer_url ? it.trailer_url : `https://www.youtube.com/results?search_query=${encodeURIComponent((it.tw_title || '') + ' 預告片')}`;
-      const isTheaterItem = it.theater_status === 'now_playing' || it.theater_status === 'upcoming' || it.in_theaters || it.is_theater_upcoming;
+      const isTheaterItem = it.theater_status === 'now_playing' || it.theater_status === 'upcoming';
       const theaterBookingHtml = isTheaterItem ? `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2">
           <h3 class="text-xs font-black text-sky-200">查時刻表／訂票</h3>
