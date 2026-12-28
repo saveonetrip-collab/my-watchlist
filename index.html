@@ -543,8 +543,7 @@
             if (localIds.has(key) || seenIds.has(key)) return false;
             seenIds.add(key);
             return true;
-          })
-          .slice(0, 12);
+          });
         remoteSearchController = null;
         remoteSearchPending = false;
         updateAiEnrichedCount();
@@ -885,7 +884,10 @@
     function renderAutoGrid() {
       const list = getFilteredAuto();
       const recHint = autoFilter.pill === '為你推薦' ? (buildTasteProfile().liked.length ? '｜已排除已看完／進行中／已評星' : '｜尚未評星，先顯示高分熱門') : '';
-      document.getElementById('autoCount').textContent = autoFilter.pill === '為你推薦' ? `為你推薦 ${list.length} 部${recHint}` : `共 ${list.length} 部（總片庫 ${autoItems.length} 部）`;
+      const count = document.getElementById('autoCount');
+      if (remoteSearchItems.length) count.textContent = `片庫 ${list.length} 部｜TMDB 即時找到 ${remoteSearchItems.length} 部`;
+      else if (autoFilter.pill === '為你推薦') count.textContent = `為你推薦 ${list.length} 部${recHint}`;
+      else count.textContent = `共 ${list.length} 部（總片庫 ${autoItems.length} 部）`;
       const extraSaved = [];
       if (['想看', '進行中', '已看完'].includes(autoFilter.pill) && !autoFilter.tag) {
         const q = autoFilter.q.trim().toLowerCase();
@@ -975,6 +977,7 @@
     });
     document.getElementById('btnClearTag').addEventListener('click', () => {
       autoFilter.tag = '';
+      scheduleTmdbSearch(autoFilter.q);
       renderAutoFilters();
       renderAutoGrid();
     });
@@ -1333,6 +1336,7 @@
       document.querySelectorAll('[data-filter-tag]').forEach(btn => {
         btn.addEventListener('click', () => {
           autoFilter.tag = btn.dataset.filterTag;
+          scheduleTmdbSearch(btn.dataset.filterTag);
           closeModal();
           renderAutoFilters();
           renderAutoGrid();
