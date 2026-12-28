@@ -60,6 +60,7 @@
         <!-- Type / Length / Status Pills -->
         <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" id="btnAiDeepRec" class="px-3 py-2 rounded-xl text-xs font-black bg-fuchsia-500 text-slate-950 shadow-lg shadow-fuchsia-500/15 hover:bg-fuchsia-400 transition">AI 深度推薦</button>
           <button type="button" id="btnQuickSurprise" class="px-3 py-2 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15 hover:bg-amber-300 transition">✨ 大吃一驚</button>
           <button type="button" id="btnTonightPick" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:border-amber-400 transition">🎲 今晚幫我決定</button>
         </div>
@@ -77,17 +78,10 @@
           <p id="tasteSummaryText" class="text-xs font-bold text-fuchsia-200"></p>
           <p class="text-[10px] text-slate-400">評星時順手寫 3～5 字心得（如「節奏緊」「太拖」），AI 推薦命中率會大幅提升。</p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btnLastAiRec" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">上次推薦</button>
-          <button type="button" id="btnAiDeepRec" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-fuchsia-500 text-slate-950 hover:bg-fuchsia-400 transition">AI 深度推薦 6 部</button>
-          <button type="button" id="btnSurpriseRec" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">你會大吃一驚</button>
-        </div>
       </div>
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11px] text-slate-400 px-1">
         <span id="autoCount" class="font-semibold text-slate-300">共 0 部</span>
         <div class="flex items-center gap-2">
-          <button type="button" id="btnCopyTasteList" class="text-[11px] font-bold text-emerald-300 hover:underline">AI 深度推薦</button>
-          <span class="text-slate-600">|</span>
           <span>點卡片看詳情與勸退點</span>
         </div>
       </div>
@@ -294,9 +288,12 @@
     let remoteSearchQuery = '';
     let remoteSearchPending = false;
     let activeAutoModalUid = '';
+    let activeAiRecContext = null;
     const insightRequests = new Set();
     const detailRequests = new Map();
     const completedDetailRequests = new Set();
+    const aiRecDetailCache = new Map();
+    const aiRecLookupRequests = new Map();
 
     function hasValidAiInsight(insight) {
       return !!(insight && ((Array.isArray(insight.cons) && insight.cons.length) || (Array.isArray(insight.trivia) && insight.trivia.length)));
@@ -315,7 +312,7 @@
       renderAutoGrid();
       renderRemoteSearchResults();
       if (activeAutoModalUid === item.uid && !document.getElementById('detailModal').classList.contains('hidden')) {
-        openAutoModal(item);
+        openAutoModal(item, activeAiRecContext);
       }
     }
 
@@ -380,12 +377,18 @@
           const detail = data && (data.detail || data.item || data.result || data.data || data);
           if (!detail || typeof detail !== 'object' || Array.isArray(detail)) throw new Error('Invalid detail response');
           [
-            'imdb_id', 'imdb_url', 'directors', 'same_director_works', 'cast', 'related',
+            'poster_url', 'poster_path', 'rating', 'vote_count', 'imdb_id', 'imdb_url',
+            'directors', 'same_director_works', 'cast', 'related',
             'length_label', 'runtime_minutes', 'episodes', 'tw_flatrate', 'tw_rent',
             'trailer_url', 'tmdb_url', 'overview', 'genres', 'ai_insight'
           ].forEach(field => {
             if (Object.prototype.hasOwnProperty.call(detail, field)) item[field] = detail[field];
           });
+          if (!item.poster_url && item.poster_path) {
+            item.poster_url = item.poster_path.startsWith('http')
+              ? item.poster_path
+              : `https://image.tmdb.org/t/p/w500${item.poster_path}`;
+          }
           if (item.imdb_id && !item.imdb_url) item.imdb_url = `https://www.imdb.com/title/${item.imdb_id}/`;
           item.detail_loaded = detail.detail_loaded !== false;
           completedDetailRequests.add(key);
@@ -487,6 +490,91 @@
         tmdb_url: raw.tmdb_url || `https://www.themoviedb.org/${mediaType}/${raw.id}`,
         detail_loaded: raw.detail_loaded === true
       };
+    }
+
+    function aiRecCacheKey(rec) {
+      return [
+        String(rec.title || '').trim().toLowerCase(),
+        String(rec.year || '').trim(),
+        String(rec.media_type || rec.type || '').trim().toLowerCase()
+      ].join('|');
+    }
+
+    function chooseAiRecSearchMatch(rows, rec) {
+      const candidates = rows.map(normalizeRemoteSearchItem).filter(Boolean);
+      if (!candidates.length) return null;
+      const targetType = rec.media_type === 'tv' || /影集|tv|series/i.test(rec.type || '') ? 'tv' : 'movie';
+      const targetYear = parseInt(rec.year, 10);
+      const scored = candidates.map(item => {
+        const year = parseInt(item.year, 10);
+        return {
+          item,
+          sameType: item.media_type === targetType,
+          yearDifference: Number.isFinite(targetYear) && Number.isFinite(year) ? Math.abs(targetYear - year) : null
+        };
+      });
+      const matchingType = scored.filter(candidate => candidate.sameType);
+      const preferred = matchingType.length ? matchingType : scored;
+      const matchingYear = preferred.filter(candidate => candidate.yearDifference == null || candidate.yearDifference <= 1);
+      const pool = matchingYear.length ? matchingYear : preferred;
+      pool.sort((a, b) =>
+        Number(b.sameType) - Number(a.sameType) ||
+        (a.yearDifference == null ? 2 : a.yearDifference) - (b.yearDifference == null ? 2 : b.yearDifference) ||
+        (b.item.popularity || 0) - (a.item.popularity || 0)
+      );
+      return pool[0].item;
+    }
+
+    async function searchAiRecMatch(rec) {
+      const queries = [rec.title, rec.original_title].filter((title, index, all) =>
+        title && all.indexOf(title) === index
+      );
+      for (const query of queries) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetch(`${AI_PROXY_URL}/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+          if (!response.ok) continue;
+          const data = await response.json();
+          const rows = Array.isArray(data) ? data :
+            (Array.isArray(data.results) ? data.results : (Array.isArray(data.items) ? data.items : []));
+          const match = chooseAiRecSearchMatch(rows, rec);
+          if (match) return match;
+        } catch (err) {
+          // Search is optional; keep the recommendation usable when the Worker is unavailable.
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+      return null;
+    }
+
+    async function hydrateAiRecItem(item, rec) {
+      if (!item || item.tmdb_id || !AI_PROXY_URL.trim()) return;
+      const key = aiRecCacheKey(rec);
+      if (aiRecLookupRequests.has(key)) return aiRecLookupRequests.get(key);
+      const request = (async () => {
+        const match = await searchAiRecMatch(rec);
+        if (!match) return;
+        [
+          'tmdb_id', 'media_type', 'type_label', 'year', 'release_date', 'poster_url',
+          'poster_path', 'rating', 'vote_count', 'popularity', 'overview', 'genres',
+          'length_label', 'runtime_minutes', 'episodes', 'tw_flatrate', 'tw_rent',
+          'directors', 'same_director_works', 'cast', 'related', 'trailer_url',
+          'tmdb_url', 'imdb_id', 'imdb_url', 'ai_insight', 'detail_loaded'
+        ].forEach(field => {
+          if (match[field] !== undefined && match[field] !== '' && match[field] !== null) item[field] = match[field];
+        });
+        item.detail_loaded = false;
+        refreshAutoItem(item);
+        await loadAutoDetail(item);
+      })();
+      aiRecLookupRequests.set(key, request);
+      try {
+        await request;
+      } finally {
+        aiRecLookupRequests.delete(key);
+      }
     }
 
     async function searchTmdbRemotely(query) {
@@ -990,7 +1078,7 @@
         if (!n || !n.meta) return;
         const m = n.meta;
         if (m.kind === 'airec') {
-          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con });
+          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con }, m.recMode || 'deep');
         } else {
           openChartModal({ twTitle: m.title, originalTitle: m.original_title, genre: m.genre, hook: m.hook, url: m.url, rank: m.rank });
         }
@@ -1089,8 +1177,6 @@
       });
     }
 
-    document.getElementById('btnCopyTasteList').addEventListener('click', runAiDeepRecommendation);
-
     // ==================== DETAIL MODALS ====================
     const QUICK_FEELING_TAGS = ['超爽', '超好笑', '催淚', '超虐', '燒腦', '神反轉', '療癒', '下飯', '緊張刺激', '適合全家', '二刷', '節奏慢', '看完就忘', '棄劇', '爛尾', '普通', '演技好', '配樂讚'];
 
@@ -1184,9 +1270,12 @@
       return `https://www.google.com/search?q=${encodeURIComponent(`${title} 台灣 串流`)}`;
     }
 
-    function openAutoModal(it) {
+    function openAutoModal(it, aiRecContext) {
+      if (aiRecContext !== undefined) activeAiRecContext = aiRecContext;
+      else if (!activeAiRecContext || activeAiRecContext.uid !== it.uid) activeAiRecContext = null;
       activeAutoModalUid = it.uid;
       const n = getNote(it.uid);
+      const recContext = activeAiRecContext && activeAiRecContext.uid === it.uid ? activeAiRecContext : null;
       const title = it.tw_title || it.original_title || '';
       const searchQ = encodeURIComponent(it.original_title || it.tw_title);
       const imdbHref = it.imdb_url ? it.imdb_url : `https://www.imdb.com/find/?q=${searchQ}`;
@@ -1202,6 +1291,13 @@
             ${theaterLinkButtons(title, false)}
             ${it.atmovies_url ? `<a href="${esc(it.atmovies_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-500/40">開眼本片頁 ↗</a>` : ''}
           </div>
+        </div>
+      ` : '';
+      const aiRecHeaderHtml = recContext ? `
+        <div class="rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/35 p-3 space-y-2">
+          <button type="button" id="btnBackToAiRecs" class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[11px] text-slate-200 hover:bg-slate-700">← 回清單</button>
+          <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推這部：</span>${esc(recContext.rec.why || '')}</p>
+          <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">誠實勸退點：</span>${esc(recContext.rec.con || '')}</p>
         </div>
       ` : '';
 
@@ -1259,6 +1355,7 @@
       `;
 
       const html = `
+        ${aiRecHeaderHtml}
         <div class="flex gap-3 sm:gap-4 pr-6">
           <div class="w-24 sm:w-28 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-slate-900 border border-slate-700">
             ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>`}
@@ -1326,6 +1423,13 @@
       document.getElementById('detailModal').classList.remove('hidden');
 
       bindTrackingEvents(it.uid, () => openAutoModal(it));
+      const backToRecs = document.getElementById('btnBackToAiRecs');
+      if (backToRecs && recContext) {
+        backToRecs.addEventListener('click', () => {
+          closeModal();
+          showAiRecList(recContext.mode);
+        });
+      }
 
       document.querySelectorAll('[data-reveal]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1378,11 +1482,13 @@
           renderAutoGrid();
         });
       }
-      loadAutoDetail(it);
+      if (recContext && !it.tmdb_id) hydrateAiRecItem(it, recContext.rec);
+      else loadAutoDetail(it);
     }
 
     function closeModal() {
       activeAutoModalUid = '';
+      activeAiRecContext = null;
       document.getElementById('detailModal').classList.add('hidden');
     }
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
@@ -1401,7 +1507,7 @@
         if (pick.item) openAutoModal(pick.item);
         else if (pick.n.meta.kind === 'airec') {
           const m = pick.n.meta;
-          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con });
+          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con }, m.recMode || 'deep');
         } else if (pick.n.meta.kind === 'chart') {
           const m = pick.n.meta;
           openChartModal({ twTitle: m.title, originalTitle: m.original_title, genre: m.genre, hook: m.hook, url: m.url, rank: m.rank });
@@ -1678,18 +1784,20 @@
         return;
       }
 
-      lastAiRecs = recs;
-      lastAiRecMode = mode;
-      lastAiSig = getCurrentTasteSignature();
-      saveLastAiRecs();
-      updateLastAiRecBtn();
-      showLastAiRecsModal();
+      const generatedAt = new Date().toISOString();
+      aiRecLists[mode] = { recs, sig: getCurrentTasteSignature(), generatedAt };
+      saveAiRecList(mode);
+      showAiRecList(mode);
     }
 
-    const LAST_AI_RECS_KEY = 'watchlist_last_ai_recs_v1';
-    let lastAiRecs = [];
-    let lastAiSig = '';
-    let lastAiRecMode = 'deep';
+    const AI_REC_STORAGE_KEYS = {
+      deep: 'watchlist_ai_recs_deep_v1',
+      surprise: 'watchlist_ai_recs_surprise_v1'
+    };
+    const aiRecLists = {
+      deep: { recs: [], sig: '', generatedAt: '' },
+      surprise: { recs: [], sig: '', generatedAt: '' }
+    };
 
     function getCurrentTasteSignature() {
       const pairs = Object.keys(state.notes || {})
@@ -1703,34 +1811,87 @@
       return pairs.join('|');
     }
 
-    function loadLastAiRecs() {
+    function loadAiRecLists() {
+      Object.keys(AI_REC_STORAGE_KEYS).forEach(mode => {
+        try {
+          const raw = localStorage.getItem(AI_REC_STORAGE_KEYS[mode]);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved || !Array.isArray(saved.recs)) return;
+          aiRecLists[mode] = {
+            recs: saved.recs.filter(item => item && typeof item === 'object').slice(0, 50),
+            sig: String(saved.sig || ''),
+            generatedAt: typeof saved.generatedAt === 'string' ? saved.generatedAt : ''
+          };
+        } catch (err) {}
+      });
       try {
-        const raw = localStorage.getItem(LAST_AI_RECS_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        if (p && Array.isArray(p.recs)) {
-          lastAiRecs = p.recs;
-          lastAiSig = String(p.sig || '');
-          lastAiRecMode = p.mode === 'surprise' ? 'surprise' : 'deep';
+        const legacy = JSON.parse(localStorage.getItem('watchlist_last_ai_recs_v1') || 'null');
+        if (legacy && Array.isArray(legacy.recs)) {
+          const mode = legacy.mode === 'surprise' ? 'surprise' : 'deep';
+          if (!aiRecLists[mode].recs.length) {
+            aiRecLists[mode] = { recs: legacy.recs.slice(0, 50), sig: String(legacy.sig || ''), generatedAt: '' };
+          }
         }
-      } catch (e) {}
+      } catch (err) {}
     }
 
-    function saveLastAiRecs() {
+    function saveAiRecList(mode) {
       try {
-        localStorage.setItem(LAST_AI_RECS_KEY, JSON.stringify({ recs: lastAiRecs, sig: lastAiSig, mode: lastAiRecMode }));
-      } catch (e) {}
+        const payload = JSON.stringify(aiRecLists[mode]);
+        if (payload.length > 100000) return;
+        localStorage.setItem(AI_REC_STORAGE_KEYS[mode], payload);
+      } catch (err) {}
+    }
+    loadAiRecLists();
+
+    function aiRecGeneratedLabel(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '';
+      return `上次產生：${date.toLocaleString('zh-TW', {
+        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+      })}`;
     }
 
-    function updateLastAiRecBtn() {
-      const b = document.getElementById('btnLastAiRec');
-      if (!b) return;
-      if (lastAiRecs.length) b.classList.remove('hidden');
-      else b.classList.add('hidden');
+    function showAiRecList(mode) {
+      const saved = aiRecLists[mode];
+      if (!saved || !saved.recs.length) return false;
+      const isStale = saved.sig && saved.sig !== getCurrentTasteSignature();
+      const title = mode === 'surprise' ? '你會大吃一驚' : 'AI 深度推薦';
+      openUtil(title, `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="text-slate-400">${esc(aiRecGeneratedLabel(saved.generatedAt) || '尚無產生時間紀錄')}${isStale ? '｜評星／心得已更新' : ''}</span>
+          <button type="button" id="btnRefreshAiRecs" class="px-2.5 py-1.5 rounded-lg bg-fuchsia-500 text-slate-950 font-bold hover:bg-fuchsia-400">${mode === 'surprise' ? '換一批' : '重新產生'}</button>
+        </div>
+        <div id="aiRecCardsWrap" class="max-h-[60vh] overflow-y-auto space-y-2.5 pr-1">
+          ${saved.recs.map((r, idx) => `
+            <article data-open-airec="${idx}" class="cursor-pointer rounded-xl bg-[#080E1A] border border-slate-700/80 hover:border-fuchsia-400/70 p-3 space-y-1.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h4 class="text-sm font-black text-white">${esc(r.title)} <span class="text-[11px] font-normal text-slate-400">${esc(r.year || '')}</span></h4>
+                  <p class="text-[10px] text-slate-400 italic">${esc(r.original_title || '')} · ${esc(r.type || '')} · ${esc(r.platform || '待確認')}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 text-[10px] font-bold shrink-0">看詳情 →</span>
+              </div>
+              <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(r.why || '')}</p>
+              <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(r.con || '')}</p>
+            </article>
+          `).join('')}
+        </div>
+        <p class="text-[10px] text-slate-400">點任一卡片即可查看完整資料、紀錄想看與評星。</p>
+      `);
+      document.getElementById('btnRefreshAiRecs').addEventListener('click', () => runAiDeepRecommendation(mode));
+      document.getElementById('aiRecCardsWrap').addEventListener('click', e => {
+        const card = e.target.closest('[data-open-airec]');
+        if (!card) return;
+        const item = aiRecLists[mode].recs[parseInt(card.dataset.openAirec, 10)];
+        if (item) openAiRecModal(item, mode);
+      });
+      return true;
     }
-    loadLastAiRecs();
 
-    function openAiRecModal(r) {
+    function openAiRecModalLegacy(r) {
       const matchAuto = findAutoMatchByTitle(r.title, r.original_title);
       if (matchAuto) {
         document.getElementById('utilModal').classList.add('hidden');
@@ -1849,23 +2010,58 @@
     }
 
 
+    function openAiRecModal(r, mode = 'deep') {
+      const cacheKey = aiRecCacheKey(r);
+      let item = aiRecDetailCache.get(cacheKey);
+      if (!item) {
+        item = findAutoMatchByTitle(r.title, r.original_title) || {
+          uid: 'airec_' + (r.original_title || r.title || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '_').slice(0, 40),
+          tmdb_id: r.tmdb_id || null,
+          media_type: r.media_type || (/影集|tv|series/i.test(r.type || '') ? 'tv' : 'movie'),
+          type_label: r.type || '作品',
+          tw_title: r.title || '',
+          original_title: r.original_title || '',
+          year: r.year || '',
+          rating: Number(r.rating || 0),
+          vote_count: Number(r.vote_count || 0),
+          popularity: 0,
+          length_label: '片長／集數待確認',
+          genres: [],
+          tw_flatrate: [],
+          tw_rent: [],
+          directors: [],
+          cast: [],
+          overview: '暫無中文簡介（待確認）',
+          detail_loaded: false
+        };
+        aiRecDetailCache.set(cacheKey, item);
+      }
+      const n = getNote(item.uid);
+      n.meta = {
+        kind: 'airec', title: r.title, original_title: r.original_title || '',
+        year: r.year || '', typeLabel: r.type || '作品', platform: r.platform || '平台待確認',
+        why: r.why || '', con: r.con || '', recMode: mode
+      };
+      document.getElementById('utilModal').classList.add('hidden');
+      openAutoModal(item, { uid: item.uid, rec: r, mode });
+    }
+
     const aiBtn = document.getElementById('btnAiKey');
     if (AI_PROXY_URL && AI_PROXY_URL.trim()) { aiBtn.textContent = 'AI 已連線'; aiBtn.className = 'px-2 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'; }
     aiBtn.addEventListener('click', openAiKeyModal);
     const btnDeep = document.getElementById('btnAiDeepRec');
-    if (btnDeep) btnDeep.addEventListener('click', runAiDeepRecommendation);
+    if (btnDeep) btnDeep.addEventListener('click', () => {
+      if (!showAiRecList('deep')) runAiDeepRecommendation('deep');
+    });
     const btnQuickSurprise = document.getElementById('btnQuickSurprise');
-    if (btnQuickSurprise) btnQuickSurprise.addEventListener('click', () => runAiDeepRecommendation('surprise'));
+    if (btnQuickSurprise) btnQuickSurprise.addEventListener('click', () => {
+      if (!showAiRecList('surprise')) runAiDeepRecommendation('surprise');
+    });
     const btnTonightPick = document.getElementById('btnTonightPick');
     if (btnTonightPick) btnTonightPick.addEventListener('click', openTonightPick);
-    const btnSurprise = document.getElementById('btnSurpriseRec');
-    if (btnSurprise) btnSurprise.addEventListener('click', () => runAiDeepRecommendation('surprise'));
-    const btnLastRec = document.getElementById('btnLastAiRec');
-    if (btnLastRec) btnLastRec.addEventListener('click', showLastAiRecsModal);
-    updateLastAiRecBtn();
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        document.getElementById('detailModal').classList.add('hidden');
+        closeModal();
         document.getElementById('utilModal').classList.add('hidden');
       }
     });
