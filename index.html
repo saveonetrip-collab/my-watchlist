@@ -285,10 +285,165 @@
     // 部署 Cloudflare Worker 後，把你的 *.workers.dev 網址填在下方引號內，全家人就免貼 Key！
     const AI_PROXY_URL = 'https://watchlist-ai.saveonetrip.workers.dev';
     const AI_KEY_STORAGE = 'watchlist_gemini_local_key_v1';
+    let catalogUpdatedAt = '未知';
     let remoteSearchItems = [];
+    const remoteItemCache = new Map();
+    let sharedInsights = {};
     let remoteSearchController = null;
     let remoteSearchTimer = null;
     let remoteSearchQuery = '';
+    let activeAutoModalUid = '';
+    const insightRequests = new Set();
+    const detailRequests = new Map();
+    const completedDetailRequests = new Set();
+
+    function hasValidAiInsight(insight) {
+      return !!(insight && ((Array.isArray(insight.cons) && insight.cons.length) || (Array.isArray(insight.trivia) && insight.trivia.length)));
+    }
+
+    function updateAiEnrichedCount() {
+      const itemsByUid = new Map();
+      autoItems.concat(Array.from(remoteItemCache.values())).forEach(item => itemsByUid.set(item.uid, item));
+      const aiCount = Array.from(itemsByUid.values()).filter(item => hasValidAiInsight(item.ai_insight)).length;
+      document.getElementById('updatedMeta').textContent =
+        `最後更新：${catalogUpdatedAt}｜共 ${autoItems.length} 部（AI 已補 ${aiCount} 部）`;
+    }
+
+    function refreshAutoItem(item) {
+      updateAiEnrichedCount();
+      renderAutoGrid();
+      renderRemoteSearchResults();
+      if (activeAutoModalUid === item.uid && !document.getElementById('detailModal').classList.contains('hidden')) {
+        openAutoModal(item);
+      }
+    }
+
+    function hasMissingDetail(item) {
+      return !Array.isArray(item.directors) || !item.directors.length ||
+        !Array.isArray(item.cast) || !item.cast.length || item.detail_loaded !== true;
+    }
+
+    function extractInsight(data) {
+      if (!data || typeof data !== 'object') return null;
+      const insight = data.insight || data.ai_insight || data.result || data.data || data;
+      return insight && typeof insight === 'object' ? insight : null;
+    }
+
+    async function loadSharedInsights() {
+      try {
+        const response = await fetch(`${AI_PROXY_URL}/insights`);
+        if (!response.ok) return;
+        const data = await response.json();
+        const insights = data && data.insights && typeof data.insights === 'object' ? data.insights : data;
+        if (!insights || typeof insights !== 'object' || Array.isArray(insights)) return;
+        sharedInsights = insights;
+        let changed = false;
+        autoItems.forEach(item => {
+          const insight = insights[item.uid];
+          if (insight && typeof insight === 'object') {
+            item.ai_insight = insight;
+            changed = true;
+          }
+        });
+        remoteItemCache.forEach(item => {
+          const insight = insights[item.uid];
+          if (insight && typeof insight === 'object') {
+            item.ai_insight = insight;
+            changed = true;
+          }
+        });
+        if (changed) {
+          updateAiEnrichedCount();
+          renderAutoGrid();
+          const current = autoItems.find(item => item.uid === activeAutoModalUid) || remoteItemCache.get(activeAutoModalUid);
+          if (current && !document.getElementById('detailModal').classList.contains('hidden')) openAutoModal(current);
+        }
+      } catch (err) {
+        // Shared cache is optional; the local catalog remains usable when the Worker is unavailable.
+      }
+    }
+
+    async function loadAutoDetail(item) {
+      if (!item || !item.tmdb_id || !['movie', 'tv'].includes(item.media_type) || !hasMissingDetail(item)) return;
+      const key = `${item.media_type}_${item.tmdb_id}`;
+      if (completedDetailRequests.has(key)) return;
+      if (detailRequests.has(key)) return detailRequests.get(key);
+      const request = (async () => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+        try {
+          const query = new URLSearchParams({ type: item.media_type, id: String(item.tmdb_id) });
+          const response = await fetch(`${AI_PROXY_URL}/detail?${query}`, { signal: controller.signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          const detail = data && (data.detail || data.item || data.result || data.data || data);
+          if (!detail || typeof detail !== 'object' || Array.isArray(detail)) throw new Error('Invalid detail response');
+          [
+            'imdb_id', 'imdb_url', 'directors', 'same_director_works', 'cast', 'related',
+            'length_label', 'runtime_minutes', 'episodes', 'tw_flatrate', 'tw_rent',
+            'trailer_url', 'tmdb_url', 'overview', 'genres', 'ai_insight'
+          ].forEach(field => {
+            if (Object.prototype.hasOwnProperty.call(detail, field)) item[field] = detail[field];
+          });
+          if (item.imdb_id && !item.imdb_url) item.imdb_url = `https://www.imdb.com/title/${item.imdb_id}/`;
+          item.detail_loaded = detail.detail_loaded !== false;
+          completedDetailRequests.add(key);
+          refreshAutoItem(item);
+        } catch (err) {
+          toast('完整資料暫時無法載入，請稍後重試');
+        } finally {
+          clearTimeout(timeout);
+          detailRequests.delete(key);
+        }
+      })();
+      detailRequests.set(key, request);
+      return request;
+    }
+
+    async function requestAiInsight(item, button) {
+      if (insightRequests.has(item.uid)) return;
+      insightRequests.add(item.uid);
+      button.disabled = true;
+      button.textContent = '處理中…';
+      button.classList.add('opacity-70', 'cursor-wait');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30000);
+      try {
+        const response = await fetch(`${AI_PROXY_URL}/insight`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            uid: item.uid,
+            title: item.tw_title || item.title || '',
+            original_title: item.original_title || '',
+            year: item.year || '',
+            type_label: item.type_label || item.type || '',
+            genres: Array.isArray(item.genres) ? item.genres : [],
+            overview: item.overview || ''
+          })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const insight = extractInsight(await response.json());
+        if (!hasValidAiInsight(insight)) throw new Error('Invalid insight response');
+        item.ai_insight = insight;
+        insightRequests.delete(item.uid);
+        refreshAutoItem(item);
+        toast('已儲存，家人打開也看得到');
+      } catch (err) {
+        insightRequests.delete(item.uid);
+        toast('AI 補齊暫時失敗，請稍後重試；也可使用下方備案');
+        if (activeAutoModalUid === item.uid && !document.getElementById('detailModal').classList.contains('hidden')) {
+          openAutoModal(item);
+        } else {
+          button.disabled = false;
+          button.textContent = 'AI 立即補齊（全家同步）';
+          button.classList.remove('opacity-70', 'cursor-wait');
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
 
     function normalizeRemoteSearchItem(raw) {
       if (!raw || typeof raw !== 'object' || raw.id == null) return null;
@@ -326,7 +481,8 @@
         cast: Array.isArray(raw.cast) ? raw.cast : [],
         related: Array.isArray(raw.related) ? raw.related : [],
         trailer_url: raw.trailer_url || '',
-        tmdb_url: raw.tmdb_url || `https://www.themoviedb.org/${mediaType}/${raw.id}`
+        tmdb_url: raw.tmdb_url || `https://www.themoviedb.org/${mediaType}/${raw.id}`,
+        detail_loaded: raw.detail_loaded === true
       };
     }
 
@@ -348,7 +504,28 @@
         const localIds = new Set(autoItems.map(it => `${it.media_type}_${it.tmdb_id}`));
         const seenIds = new Set();
         remoteSearchItems = rows
-          .map(normalizeRemoteSearchItem)
+          .map(raw => {
+            const normalized = normalizeRemoteSearchItem(raw);
+            if (!normalized) return null;
+            const cached = remoteItemCache.get(normalized.uid);
+            if (cached) {
+              const cachedDetail = {};
+              [
+                'imdb_id', 'imdb_url', 'directors', 'same_director_works', 'cast', 'related',
+                'length_label', 'runtime_minutes', 'episodes', 'tw_flatrate', 'tw_rent',
+                'trailer_url', 'tmdb_url', 'overview', 'ai_insight', 'detail_loaded'
+              ].forEach(field => {
+                if (cached[field] !== undefined) cachedDetail[field] = cached[field];
+              });
+              Object.assign(cached, normalized);
+              Object.assign(cached, cachedDetail);
+              if (sharedInsights[cached.uid]) cached.ai_insight = sharedInsights[cached.uid];
+              return cached;
+            }
+            if (sharedInsights[normalized.uid]) normalized.ai_insight = sharedInsights[normalized.uid];
+            remoteItemCache.set(normalized.uid, normalized);
+            return normalized;
+          })
           .filter(it => {
             if (!it) return false;
             const key = `${it.media_type}_${it.tmdb_id}`;
@@ -357,6 +534,7 @@
             return true;
           })
           .slice(0, 12);
+        updateAiEnrichedCount();
         renderRemoteSearchResults();
       } catch (err) {
         if (err.name !== 'AbortError') {
@@ -380,7 +558,10 @@
         <article data-open-remote="${esc(it.uid)}" class="cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-sky-400/70 rounded-2xl overflow-hidden transition flex flex-col">
           <div class="relative aspect-[2/3] bg-slate-900 overflow-hidden">
             ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" loading="lazy" class="w-full h-full object-cover" />` : '<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>'}
-            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-sky-500/90 text-slate-950 text-[10px] font-black">TMDB</span>
+            <div class="absolute top-2 left-2 flex flex-col items-start gap-1">
+              <span class="px-1.5 py-0.5 rounded bg-sky-500/90 text-slate-950 text-[10px] font-black">TMDB</span>
+              ${hasValidAiInsight(it.ai_insight) ? '<span class="px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>' : ''}
+            </div>
           </div>
           <div class="p-2.5">
             <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2">${esc(it.tw_title)}</h3>
@@ -712,7 +893,7 @@
         if (n.status) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-500/90 text-slate-950 text-[10px] font-black">${esc(n.status)}</span>`);
         else if (rec) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-fuchsia-400/95 text-slate-950 text-[10px] font-black">${rec.pct ? `契合 ${rec.pct}%` : '入門推薦'}</span>`);
         else if (n.customInfo) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>');
-        else if (hasAi) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>');
+        if (hasAi) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>');
         const badges = statusBadges.length ? `<div class="absolute top-2 left-2 flex flex-col items-start gap-1 max-w-[calc(100%-1rem)]">${statusBadges.join('')}</div>` : '';
         const platTag = (it.tw_flatrate && it.tw_flatrate[0]) ? it.tw_flatrate[0].replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime') : '';
         return `
@@ -979,6 +1160,7 @@
     }
 
     function openAutoModal(it) {
+      activeAutoModalUid = it.uid;
       const n = getNote(it.uid);
       const title = it.tw_title || it.original_title || '';
       const searchQ = encodeURIComponent(it.original_title || it.tw_title);
@@ -1036,6 +1218,7 @@
               <p class="text-[10px] text-slate-400">一鍵複製指令問 Muse／Gemini，回來貼上即可永久保存在這張卡片裡。</p>
             </div>
             <div class="flex items-center gap-1.5">
+              ${hasValidAiInsight(it.ai_insight) ? '' : `<button type="button" id="btnGenerateInsight" ${insightRequests.has(it.uid) ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-amber-400 text-slate-950 hover:bg-amber-300 shadow shadow-amber-500/20 ${insightRequests.has(it.uid) ? 'opacity-70 cursor-wait' : ''}">${insightRequests.has(it.uid) ? '處理中…' : 'AI 立即補齊（全家同步）'}</button>`}
               <button type="button" id="btnCopyMuseAuto" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500 text-white hover:bg-indigo-400">複製指令問 Muse</button>
               <button type="button" id="btnToggleCustomEdit" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">${n.customInfo ? '編輯補充' : '貼上補充'}</button>
             </div>
@@ -1144,6 +1327,10 @@
       });
 
       const copyBtn = document.getElementById('btnCopyMuseAuto');
+      const generateInsightBtn = document.getElementById('btnGenerateInsight');
+      if (generateInsightBtn) {
+        generateInsightBtn.addEventListener('click', () => requestAiInsight(it, generateInsightBtn));
+      }
       if (copyBtn) {
         copyBtn.addEventListener('click', () => {
           copyText(buildMusePrompt(it.tw_title, it.original_title, it.year, it.type_label), '已複製指令，可貼給 Muse／Gemini');
@@ -1165,9 +1352,11 @@
           renderAutoGrid();
         });
       }
+      loadAutoDetail(it);
     }
 
     function closeModal() {
+      activeAutoModalUid = '';
       document.getElementById('detailModal').classList.add('hidden');
     }
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
@@ -1663,10 +1852,10 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         autoItems = Array.isArray(data.items) ? data.items : [];
-        const aiCnt = typeof data.ai_enriched_count === 'number' ? data.ai_enriched_count : autoItems.filter(x => x.ai_insight && ((x.ai_insight.cons && x.ai_insight.cons.length) || (x.ai_insight.trivia && x.ai_insight.trivia.length))).length;
-        document.getElementById('updatedMeta').textContent =
-          `最後更新：${data.updated_at || '未知'}｜共 ${autoItems.length} 部（AI 已補 ${aiCnt} 部）`;
+        catalogUpdatedAt = data.updated_at || '未知';
+        updateAiEnrichedCount();
         renderAutoGrid();
+        loadSharedInsights();
       } catch (err) {
         document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗';
         const msg = document.getElementById('autoStatusMsg');
