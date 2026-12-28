@@ -192,7 +192,7 @@ def parse_atmovies_page(kind: str, text: str) -> list[dict]:
             release = date(*(int(part) for part in date_match.groups()))
         except ValueError:
             continue
-        if kind == "upcoming" and not (today <= release <= today + timedelta(days=90)):
+        if kind == "upcoming" and not (today < release <= today + timedelta(days=90)):
             continue
         runtime_match = re.search(r"(?:片長|片長約)\s*[:：]?\s*(\d{2,3})\s*分", neighborhood)
         screens_match = re.search(r"(\d{1,3})\s*廳", neighborhood)
@@ -626,6 +626,16 @@ def apply_seed_metadata(
         priority_uids.add(item["uid"])
 
     for seed in theater_seeds:
+        if seed["theater_status"] == "upcoming":
+            try:
+                release_date = date.fromisoformat(seed["tw_release_date"])
+            except (KeyError, TypeError, ValueError):
+                print(f"[WARN] Skipping Atmovies upcoming seed with invalid release date: {seed.get('tw_release_date')!r}")
+                continue
+            if not (today < release_date <= today + timedelta(days=90)):
+                print(f"[WARN] Skipping Atmovies upcoming seed outside the next 90 days: {seed['tw_release_date']}")
+                continue
+
         item = by_uid.get(f"movie_{seed.get('tmdb_id')}") if seed.get("tmdb_id") else None
         if item:
             theater_aligned += 1
@@ -760,6 +770,7 @@ def call_groq_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]:
     text = message.get("content") if isinstance(message, dict) else ""
     text = text.strip() if isinstance(text, str) else ""
     if not text:
+        print(f"[WARN] Groq {model} returned an empty response.")
         return []
     while "<think>" in text:
         think_start = text.find("<think>")
@@ -778,7 +789,7 @@ def call_groq_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]:
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError:
-        print("[WARN] Groq response did not contain valid JSON.")
+        print(f"[WARN] Groq {model} response did not contain valid JSON.")
         return []
     if isinstance(parsed, list):
         return parsed
@@ -827,8 +838,6 @@ def enrich_with_groq(
         for model in DEFAULT_GROQ_MODELS:
             try:
                 rows = call_groq_batch(api_key, model, batch)
-                used_model = model
-                break
             except urllib.error.HTTPError as exc:
                 err_body = ""
                 try:
@@ -839,8 +848,13 @@ def enrich_with_groq(
             except Exception as exc:
                 print(f"[WARN] Groq {model} failed: {exc}")
 
+            if rows:
+                used_model = model
+                break
+            print(f"[WARN] Groq {model} returned no valid AI rows; trying the next model.")
+
         if not rows:
-            print(f"[WARN] Batch {i//batch_size + 1} yielded no AI rows.")
+            print(f"[WARN] Batch {i//batch_size + 1} yielded no AI rows from any model.")
             continue
 
         by_uid = {r.get("uid"): r for r in rows if isinstance(r, dict) and r.get("uid")}
@@ -931,13 +945,6 @@ def main() -> int:
             if not item:
                 print(f"[WARN] Dropping {kind} chart entry without detail: {entry['uid']}")
                 continue
-            if kind == "now_playing":
-                if item.get("theater_status") != "upcoming":
-                    item["in_theaters"] = True
-            else:
-                if item.get("theater_status") != "now_playing":
-                    item["is_theater_upcoming"] = True
-                    item["release_date"] = entry["release_date"] or item.get("release_date", "")
             retained.append(entry)
         platform_charts["theaters"][kind] = retained
 
