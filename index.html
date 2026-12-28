@@ -292,6 +292,7 @@
     let remoteSearchController = null;
     let remoteSearchTimer = null;
     let remoteSearchQuery = '';
+    let remoteSearchPending = false;
     let activeAutoModalUid = '';
     const insightRequests = new Set();
     const detailRequests = new Map();
@@ -446,7 +447,9 @@
     }
 
     function normalizeRemoteSearchItem(raw) {
-      if (!raw || typeof raw !== 'object' || raw.id == null) return null;
+      if (!raw || typeof raw !== 'object') return null;
+      const tmdbId = raw.tmdb_id ?? raw.id;
+      if (tmdbId == null) return null;
       const isTv = raw.media_type === 'tv' || raw.type === '影集' || (!raw.media_type && !!(raw.name || raw.first_air_date));
       const mediaType = isTv ? 'tv' : 'movie';
       const title = raw.tw_title || raw.title || raw.name || raw.original_title || raw.original_name;
@@ -455,12 +458,12 @@
       const poster = String(raw.poster_url || raw.poster_path || '');
       const genres = Array.isArray(raw.genres) ? raw.genres.map(g => typeof g === 'string' ? g : (g && g.name)).filter(Boolean) : [];
       return {
-        uid: `tmdb_search_${mediaType}_${raw.id}`,
-        tmdb_id: Number(raw.id),
+        uid: raw.uid || `tmdb_search_${mediaType}_${tmdbId}`,
+        tmdb_id: Number(tmdbId),
         imdb_id: raw.imdb_id || '',
         imdb_url: raw.imdb_url || (raw.imdb_id ? `https://www.imdb.com/title/${raw.imdb_id}/` : ''),
         media_type: mediaType,
-        type_label: isTv ? '影集' : '電影',
+        type_label: raw.type_label || (isTv ? '影集' : '電影'),
         tw_title: title,
         original_title: raw.original_title || raw.original_name || '',
         year: raw.year || (date ? date.slice(0, 4) : '待確認'),
@@ -497,10 +500,18 @@
       remoteSearchController = controller;
       try {
         const response = await fetch(`${AI_PROXY_URL}/search?q=${encodeURIComponent(remoteSearchQuery)}`, { signal: controller.signal });
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (remoteSearchController === controller && remoteSearchQuery === query.trim()) {
+            remoteSearchController = null;
+            remoteSearchPending = false;
+            renderAutoGrid();
+          }
+          return;
+        }
         const data = await response.json();
-        if (controller.signal.aborted || remoteSearchQuery !== query.trim()) return;
-        const rows = Array.isArray(data) ? data : (data.results || data.items || []);
+        if (controller.signal.aborted || remoteSearchController !== controller || remoteSearchQuery !== query.trim()) return;
+        const rows = Array.isArray(data) ? data :
+          (Array.isArray(data.results) ? data.results : (Array.isArray(data.items) ? data.items : []));
         const localIds = new Set(autoItems.map(it => `${it.media_type}_${it.tmdb_id}`));
         const seenIds = new Set();
         remoteSearchItems = rows
@@ -534,12 +545,18 @@
             return true;
           })
           .slice(0, 12);
+        remoteSearchController = null;
+        remoteSearchPending = false;
         updateAiEnrichedCount();
         renderRemoteSearchResults();
+        renderAutoGrid();
       } catch (err) {
-        if (err.name !== 'AbortError') {
+        if (err.name !== 'AbortError' && remoteSearchController === controller && remoteSearchQuery === query.trim()) {
+          remoteSearchController = null;
+          remoteSearchPending = false;
           remoteSearchItems = [];
           renderRemoteSearchResults();
+          renderAutoGrid();
         }
       }
     }
@@ -577,8 +594,9 @@
       remoteSearchController = null;
       remoteSearchQuery = query.trim();
       remoteSearchItems = [];
+      remoteSearchPending = !!remoteSearchQuery && !!AI_PROXY_URL.trim();
       renderRemoteSearchResults();
-      if (!remoteSearchQuery || !AI_PROXY_URL.trim()) return;
+      if (!remoteSearchPending) return;
       remoteSearchTimer = setTimeout(() => searchTmdbRemotely(remoteSearchQuery), 400);
     }
 
@@ -882,6 +900,10 @@
       const grid = document.getElementById('autoGrid');
       renderTheaterFilterLinks(list);
       if (!list.length && !extraSaved.length) {
+        if (remoteSearchPending || remoteSearchItems.length) {
+          grid.innerHTML = '';
+          return;
+        }
         grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-[#0F172A] border border-slate-800 rounded-2xl">找不到符合條件的作品，試試切換平台或清除篩選。</div>`;
         return;
       }
@@ -944,8 +966,8 @@
     });
     document.getElementById('autoSearch').addEventListener('input', e => {
       autoFilter.q = e.target.value;
-      renderAutoGrid();
       scheduleTmdbSearch(e.target.value);
+      renderAutoGrid();
     });
     document.getElementById('autoSort').addEventListener('change', e => {
       autoFilter.sort = e.target.value;
