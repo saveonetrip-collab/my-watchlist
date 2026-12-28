@@ -39,16 +39,10 @@
         </div>
       </div>
 
-      <!-- 2 Main Tabs -->
-      <nav class="grid grid-cols-2 gap-1.5 bg-[#0F172A] p-1 rounded-xl border border-slate-800">
-        <button type="button" data-tab="auto" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950">自動更新片庫</button>
-        <button type="button" data-tab="charts" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">TMDB 台灣榜單</button>
-      </nav>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
-    <!-- TAB 1: AUTO CATALOG -->
     <section id="tab-auto" class="space-y-3">
       <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
@@ -97,6 +91,10 @@
           <span>點卡片看詳情與勸退點</span>
         </div>
       </div>
+      <div id="theaterFilterLinks" class="hidden bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2">
+        <h3 class="text-xs font-black text-white">查院線時刻表／訂票</h3>
+        <div class="flex flex-wrap gap-2"></div>
+      </div>
       <div id="autoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       <section id="remoteSearchSection" class="hidden space-y-2">
         <h2 class="text-xs font-black text-sky-200">更多 TMDB 搜尋結果</h2>
@@ -104,29 +102,6 @@
       </section>
     </section>
 
-    <!-- Taiwan streaming and theater charts -->
-    <section id="tab-charts" class="hidden space-y-3">
-      <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="chartHeading" class="text-sm font-black text-white">TMDB 台灣各平台熱門排行</h2>
-            <p id="chartSubtitle" class="text-[11px] text-slate-400">讀取榜單中…</p>
-          </div>
-          <div id="chartPlatformPills" class="flex max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-        </div>
-        <div id="chartModePills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" data-chart-mode="tv" class="chart-mode-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold">影集 Top 10</button>
-          <button type="button" data-chart-mode="movie" class="chart-mode-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold">電影 Top 10</button>
-          <button type="button" data-chart-mode="now_playing" class="chart-mode-btn hidden shrink-0 px-3 py-1 rounded-full text-xs font-bold">熱映中</button>
-          <button type="button" data-chart-mode="upcoming" class="chart-mode-btn hidden shrink-0 px-3 py-1 rounded-full text-xs font-bold">即將上映</button>
-        </div>
-      </div>
-      <div id="chartsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-      <div id="theaterLinks" class="hidden bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2">
-        <h3 class="text-xs font-black text-white">查時刻表／訂票</h3>
-        <div class="flex flex-wrap gap-2"></div>
-      </div>
-    </section>
   </main>
 
   <!-- Detail Modal -->
@@ -168,7 +143,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
-            base.notes = (parsed.notes && typeof parsed.notes === 'object') ? parsed.notes : {};
+            base.notes = (parsed.notes && typeof parsed.notes === 'object' && !Array.isArray(parsed.notes)) ? parsed.notes : {};
             return base;
           }
         }
@@ -207,21 +182,27 @@
     }
 
     function getNote(uid) {
-      if (!state.notes[uid]) state.notes[uid] = { status: '', progress: '', rating: 0, note: '', customInfo: '' };
+      if (!state.notes || typeof state.notes !== 'object' || Array.isArray(state.notes)) state.notes = {};
+      const saved = state.notes[uid] && typeof state.notes[uid] === 'object' ? state.notes[uid] : {};
+      state.notes[uid] = Object.assign({}, saved, {
+        status: typeof saved.status === 'string' ? saved.status : '',
+        progress: typeof saved.progress === 'string' ? saved.progress : '',
+        rating: Number.isFinite(Number(saved.rating)) ? Number(saved.rating) : 0,
+        note: typeof saved.note === 'string' ? saved.note : '',
+        customInfo: typeof saved.customInfo === 'string' ? saved.customInfo : ''
+      });
       return state.notes[uid];
     }
 
     let autoItems = [];
-    let activeTab = 'auto';
     let autoFilter = { q: '', sort: 'popularity', platform: '全部', pill: '全部', tag: '' };
     let curatedPlatform = '全部';
     let chartPlatform = 'Netflix';
     let chartType = 'tv';
-    let platformCharts = null;
     let spoilerRevealed = {};
 
     const PLATFORMS = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+', 'Prime Video'];
-    const FILTER_PILLS = ['全部', '為你推薦', '電影', '影集', '≤130分／≤10集', '想看', '進行中', '已看完'];
+    const FILTER_PILLS = ['全部', '熱映中', '即將上映', 'Netflix 週榜', '影集', '電影', '為你推薦', '≤130分／≤10集', '想看', '進行中', '已看完'];
 
     function esc(s) {
       return String(s == null ? '' : s)
@@ -276,24 +257,6 @@
 
 
     // ==================== TAB SWITCHING ====================
-    function switchTab(tab) {
-      activeTab = tab;
-      document.querySelectorAll('.main-tab').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = 'main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition ' +
-          (active ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white');
-      });
-      ['auto', 'charts'].forEach(id => {
-        const el = document.getElementById('tab-' + id);
-        if (el) el.classList.toggle('hidden', id !== tab);
-      });
-      if (tab === 'charts') renderCharts();
-    }
-
-    document.querySelectorAll('.main-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-
     // ==================== TAB 1: AUTO CATALOG ====================
     function renderAutoFilters() {
       document.getElementById('platformPills').innerHTML = PLATFORMS.map(p => {
@@ -315,6 +278,8 @@
         tagBar.classList.add('hidden');
         tagBar.classList.remove('flex');
       }
+      const theaterLinks = document.getElementById('theaterFilterLinks');
+      if (theaterLinks) theaterLinks.classList.toggle('hidden', !['熱映中', '即將上映'].includes(autoFilter.pill));
     }
 
     // 部署 Cloudflare Worker 後，把你的 *.workers.dev 網址填在下方引號內，全家人就免貼 Key！
@@ -606,6 +571,9 @@
         if (!matchesPlatform(allProviders, autoFilter.platform)) return false;
 
         const n = getNote(it.uid);
+        if (autoFilter.pill === '熱映中' && it.theater_status !== 'now_playing' && !it.in_theaters) return false;
+        if (autoFilter.pill === '即將上映' && it.theater_status !== 'upcoming' && !it.is_theater_upcoming) return false;
+        if (autoFilter.pill === 'Netflix 週榜' && !(Array.isArray(it.tags) && it.tags.includes('Netflix 台灣週榜'))) return false;
         if (isRecMode) {
           if (n.status === '已看完' || n.status === '進行中' || n.rating > 0) return false;
         } else {
@@ -672,6 +640,49 @@
       return list;
     }
 
+    const THEATER_SITES = [
+      ['威秀影城', 'https://www.vscinemas.com.tw'],
+      ['秀泰影城', 'https://www.showtimes.com.tw'],
+      ['國賓影城', 'https://www.ambassador.com.tw'],
+      ['新光影城', 'https://www.skcinemas.com'],
+      ['開眼電影網', 'https://www.atmovies.com.tw']
+    ];
+
+    function theaterLinkButtons(title, compact) {
+      const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${title || ''} 電影時刻表`)}`;
+      const style = compact
+        ? 'px-1.5 py-1 rounded bg-slate-800 text-[9px] font-bold text-slate-200 border border-slate-700'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700';
+      return [
+        ['Google 時刻表 ↗', searchUrl],
+        ...THEATER_SITES.map(([label, url]) => [`${label} ↗`, url])
+      ].map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="${style}">${esc(label)}</a>`).join('');
+    }
+
+    function renderTheaterFilterLinks(items) {
+      const panel = document.getElementById('theaterFilterLinks');
+      if (!panel || !['熱映中', '即將上映'].includes(autoFilter.pill)) return;
+      const title = (items.find(item => item.media_type === 'movie') || {}).tw_title || '';
+      panel.querySelector('div').innerHTML = theaterLinkButtons(title, false);
+    }
+
+    function getSourceBadges(item) {
+      const badges = [];
+      if (item.theater_status === 'now_playing' || item.in_theaters) {
+        const screens = Number(item.theater_screens || 0);
+        badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-400 text-slate-950 text-[10px] font-black">熱映中${screens ? ` · ${screens}廳` : ''}</span>`);
+        if (item.is_rerelease) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black">經典重映</span>');
+      }
+      if (item.theater_status === 'upcoming' || item.is_theater_upcoming) {
+        const [, month = '', day = ''] = String(item.tw_release_date || item.release_date || '').match(/^\d{4}-(\d{2})-(\d{2})$/) || [];
+        badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-black">即將上映${month && day ? ` ${month}/${day}` : ''}</span>`);
+      }
+      if (Array.isArray(item.tags) && item.tags.includes('Netflix 台灣週榜')) {
+        badges.push('<span class="px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px] font-black">Netflix 台灣週榜</span>');
+      }
+      return badges;
+    }
+
     function renderAutoGrid() {
       const list = getFilteredAuto();
       const recHint = autoFilter.pill === '為你推薦' ? (buildTasteProfile().liked.length ? '｜已排除已看完／進行中／已評星' : '｜尚未評星，先顯示高分熱門') : '';
@@ -688,6 +699,7 @@
         });
       }
       const grid = document.getElementById('autoGrid');
+      renderTheaterFilterLinks(list);
       if (!list.length && !extraSaved.length) {
         grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-[#0F172A] border border-slate-800 rounded-2xl">找不到符合條件的作品，試試切換平台或清除篩選。</div>`;
         return;
@@ -696,15 +708,22 @@
         const n = getNote(it.uid);
         const rec = autoFilter.pill === '為你推薦' ? lastRecMeta[it.uid] : null;
         const hasAi = it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length));
-        const badge = n.status
-          ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-500/90 text-slate-950 text-[10px] font-black">${esc(n.status)}</span>`
-          : (rec ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-fuchsia-400/95 text-slate-950 text-[10px] font-black">${rec.pct ? `契合 ${rec.pct}%` : '入門推薦'}</span>` : (n.customInfo ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>` : (hasAi ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>` : '')));
+        const statusBadges = getSourceBadges(it);
+        if (n.status) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-500/90 text-slate-950 text-[10px] font-black">${esc(n.status)}</span>`);
+        else if (rec) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-fuchsia-400/95 text-slate-950 text-[10px] font-black">${rec.pct ? `契合 ${rec.pct}%` : '入門推薦'}</span>`);
+        else if (n.customInfo) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>');
+        else if (hasAi) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>');
+        const badges = statusBadges.length ? `<div class="absolute top-2 left-2 flex flex-col items-start gap-1 max-w-[calc(100%-1rem)]">${statusBadges.join('')}</div>` : '';
         const platTag = (it.tw_flatrate && it.tw_flatrate[0]) ? it.tw_flatrate[0].replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime') : '';
+        const theaterLinks = ['熱映中', '即將上映'].includes(autoFilter.pill) ? `
+          <div class="flex flex-wrap gap-1 pt-1" data-theater-links>
+            ${theaterLinkButtons(it.tw_title || it.original_title, true)}
+          </div>` : '';
         return `
           <article data-open-auto="${esc(it.uid)}" class="group cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl overflow-hidden transition flex flex-col">
             <div class="relative aspect-[2/3] bg-slate-900 overflow-hidden">
               ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300" />` : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>`}
-              ${badge}
+              ${badges}
               ${platTag ? `<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] text-slate-100 font-semibold max-w-[85%] truncate">${esc(platTag)}</span>` : ''}
             </div>
             <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
@@ -713,6 +732,7 @@
                 <p class="text-[11px] text-slate-400 mt-0.5">★ <span class="text-amber-400 font-bold">${it.rating || '—'}</span> · ${esc(it.type_label)} · ${esc(it.year)}</p>
               </div>
               <p class="text-[10px] text-slate-500 truncate">${rec ? `<span class="text-fuchsia-300 font-semibold">${esc(rec.reason)}</span>` : `${esc(it.length_label || '')}${n.rating >= 4 ? ` · <span class="text-emerald-400 font-bold">推 ${n.rating}★</span>` : (n.rating === 3 ? ` · <span class="text-slate-300">普通 3★</span>` : (n.rating >= 1 ? ` · <span class="text-rose-400 font-bold">不推 ${n.rating}★</span>` : ''))}`}</p>
+              ${theaterLinks}
             </div>
           </article>
         `;
@@ -761,6 +781,7 @@
       renderAutoGrid();
     });
     document.getElementById('autoGrid').addEventListener('click', e => {
+      if (e.target.closest('a')) return;
       const extra = e.target.closest('[data-open-extra]');
       if (extra) {
         const uid = extra.dataset.openExtra;
@@ -786,93 +807,7 @@
       if (item) openAutoModal(item);
     });
 
-    // ==================== TAIWAN CHARTS ====================
-    function renderCharts() {
-      const keys = ['Netflix', 'Max', 'Disney+', 'Apple TV', 'Prime Video', 'theaters'];
-      document.getElementById('chartPlatformPills').innerHTML = keys.map(k => {
-        const on = chartPlatform === k;
-        const label = k === 'theaters' ? '院線熱映' : k;
-        return `<button type="button" data-chp="${esc(k)}" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700'}">${esc(label)}</button>`;
-      }).join('');
-
-      const isTheater = chartPlatform === 'theaters';
-      document.getElementById('chartHeading').textContent = isTheater
-        ? 'TMDB 台灣院線參考'
-        : 'TMDB 台灣各平台熱門排行';
-      document.getElementById('chartSubtitle').textContent = isTheater
-        ? '（部分小眾國片可能延後或未收錄）'
-        : `更新日期：${platformCharts && platformCharts.updated_at || '未知'}`;
-      document.querySelectorAll('.chart-mode-btn').forEach(b => {
-        const theaterMode = b.dataset.chartMode === 'now_playing' || b.dataset.chartMode === 'upcoming';
-        b.classList.toggle('hidden', isTheater !== theaterMode);
-        const on = b.dataset.chartMode === chartType;
-        b.className = `chart-mode-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold ${isTheater !== theaterMode ? 'hidden ' : ''}` +
-          (on ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700');
-      });
-
-      const tables = isTheater
-        ? platformCharts && platformCharts.theaters
-        : platformCharts && platformCharts[chartPlatform];
-      const rows = tables && Array.isArray(tables[chartType]) ? tables[chartType] : [];
-      const validRows = rows.map(row => ({ row, item: autoItems.find(item => item.uid === row.uid) }))
-        .filter(entry => entry.item);
-      document.getElementById('chartsList').innerHTML = validRows.length ? validRows.map(({ row, item }) => {
-        const n = getNote(item.uid);
-        const releaseDate = row.release_date || item.release_date || '';
-        return `
-          <article data-open-chart="${esc(item.uid)}" class="cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl p-2.5 flex items-center gap-3 transition">
-            <div class="w-8 h-8 rounded-lg bg-slate-800 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">${esc(row.rank)}</div>
-            <div class="w-14 h-20 rounded-lg bg-slate-900 overflow-hidden shrink-0">
-              ${item.poster_url ? `<img src="${esc(item.poster_url)}" alt="${esc(item.tw_title)}" loading="lazy" class="h-full w-full object-cover" />` : '<div class="h-full flex items-center justify-center text-[9px] text-slate-500">無海報</div>'}
-            </div>
-            <div class="min-w-0 flex-1 space-y-1">
-              <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${esc(item.tw_title)}</h3>
-              <p class="text-[11px] text-slate-400">★ <span class="text-amber-400 font-bold">${item.rating || '—'}</span> · ${esc(item.year || '年份待確認')} · ${esc(item.length_label || '片長待確認')}</p>
-              ${isTheater ? `<p class="text-[11px] text-sky-300">${chartType === 'now_playing' ? '熱映中' : `上映日：${esc(releaseDate || '待確認')}`}</p>` : ''}
-              <p class="text-[10px] text-slate-500">${n.status ? `${esc(n.status)} · ` : ''}${n.rating ? `${n.rating}★ · ` : ''}點擊查看完整詳情</p>
-            </div>
-            <span class="text-xs text-amber-300 shrink-0">詳情 →</span>
-          </article>
-        `;
-      }).join('') : `<div class="col-span-full rounded-2xl border border-slate-800 bg-[#0F172A] p-5 text-center text-xs text-slate-400">${platformCharts ? '目前沒有可顯示的榜單資料' : '榜單載入失敗或尚未更新'}</div>`;
-
-      const theaterLinks = document.getElementById('theaterLinks');
-      theaterLinks.classList.toggle('hidden', !isTheater);
-      if (isTheater) {
-        const firstItem = validRows[0] && validRows[0].item;
-        const searchUrl = firstItem
-          ? `https://www.google.com/search?q=${encodeURIComponent(firstItem.tw_title || firstItem.original_title)}+電影時刻表`
-          : 'https://www.google.com/search?q=電影時刻表';
-        theaterLinks.querySelector('div').innerHTML = [
-          ['搜附近場次 ↗', searchUrl],
-          ['威秀影城 ↗', 'https://www.vscinemas.com.tw'],
-          ['秀泰影城 ↗', 'https://www.showtimes.com.tw'],
-          ['國賓影城 ↗', 'https://www.ambassador.com.tw'],
-          ['新光影城 ↗', 'https://www.skcinemas.com'],
-          ['開眼電影網 ↗', 'https://www.atmovies.com.tw'],
-        ].map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">${esc(label)}</a>`).join('');
-      }
-    }
-
-    document.getElementById('chartPlatformPills').addEventListener('click', e => {
-      const b = e.target.closest('[data-chp]');
-      if (!b) return;
-      chartPlatform = b.dataset.chp;
-      chartType = chartPlatform === 'theaters' ? 'now_playing' : 'tv';
-      renderCharts();
-    });
-    document.querySelectorAll('.chart-mode-btn').forEach(b => {
-      b.addEventListener('click', () => {
-        chartType = b.dataset.chartMode;
-        renderCharts();
-      });
-    });
-    document.getElementById('chartsList').addEventListener('click', e => {
-      const card = e.target.closest('[data-open-chart]');
-      if (!card) return;
-      const item = autoItems.find(entry => entry.uid === card.dataset.openChart);
-      if (item) openAutoModal(item);
-    });
+    // Keep opening already-saved chart notes compatible with older localStorage data.
     function findAutoMatchByTitle(twTitle, originalTitle) {
       const tw = (twTitle || '').trim().toLowerCase().replace(/[（(].*?[）)]/g, '').trim();
       const orig = (originalTitle || '').trim().toLowerCase();
@@ -938,7 +873,7 @@
       document.getElementById('modalBody').innerHTML = html;
       document.getElementById('detailModal').classList.remove('hidden');
 
-      bindTrackingEvents(uid, () => { openChartModal(r); renderCharts(); });
+      bindTrackingEvents(uid, () => openChartModal(r));
       document.getElementById('btnCopyMuseChart').addEventListener('click', () => {
         copyText(buildMusePrompt(r.twTitle, r.originalTitle, '', tLabel), '已複製去識別查詢指令，可貼給 Muse／Gemini');
       });
@@ -950,7 +885,6 @@
         saveState();
         toast('已儲存到這部片');
         openChartModal(r);
-        renderCharts();
       });
     }
 
@@ -1057,16 +991,14 @@
       const rtHref = `https://www.rottentomatoes.com/search?search=${searchQ}`;
       const doubanHref = `https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(it.tw_title)}`;
       const trailerHref = it.trailer_url ? it.trailer_url : `https://www.youtube.com/results?search_query=${encodeURIComponent((it.tw_title || '') + ' 預告片')}`;
-      const theaterBookingHtml = (it.in_theaters || it.is_theater_upcoming) ? `
+      const isTheaterItem = it.theater_status === 'now_playing' || it.theater_status === 'upcoming' || it.in_theaters || it.is_theater_upcoming;
+      const theaterBookingHtml = isTheaterItem ? `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2">
-          <h3 class="text-xs font-black text-sky-200">查時刻表／訂票${it.in_theaters ? '・熱映中' : '・即將上映'}</h3>
+          <h3 class="text-xs font-black text-sky-200">查時刻表／訂票</h3>
+          <p class="text-[11px] text-slate-300">台灣上映日：${esc(it.tw_release_date || it.release_date || '待確認')}${it.theater_status === 'now_playing' && it.theater_screens ? ` · ${esc(it.theater_screens)}廳` : ''}</p>
           <div class="flex flex-wrap gap-1.5">
-            <a href="https://www.google.com/search?q=${encodeURIComponent(title)}+電影時刻表" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-500/40">搜附近場次 ↗</a>
-            <a href="https://www.vscinemas.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">威秀影城 ↗</a>
-            <a href="https://www.showtimes.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">秀泰影城 ↗</a>
-            <a href="https://www.ambassador.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">國賓影城 ↗</a>
-            <a href="https://www.skcinemas.com" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">新光影城 ↗</a>
-            <a href="https://www.atmovies.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">開眼電影網 ↗</a>
+            ${theaterLinkButtons(title, false)}
+            ${it.atmovies_url ? `<a href="${esc(it.atmovies_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-500/40">開眼本片頁 ↗</a>` : ''}
           </div>
         </div>
       ` : '';
@@ -1132,6 +1064,7 @@
             <h2 class="text-lg sm:text-xl font-black text-white leading-snug">${esc(it.tw_title)}</h2>
             ${it.original_title && it.original_title !== it.tw_title ? `<p class="text-xs text-slate-400 italic">${esc(it.original_title)}</p>` : ''}
             <p class="text-xs text-slate-300">★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.year)} · ${esc(it.length_label || '')}</p>
+            <div class="flex flex-wrap gap-1 pt-0.5">${getSourceBadges(it).join('')}</div>
             <div class="flex flex-wrap gap-1 pt-0.5">
               ${(it.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(g)}</span>`).join('')}
               ${(it.tw_flatrate || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-bold hover:border-emerald-300">訂閱・${esc(p)} ↗</a>`).join('')}
@@ -1147,7 +1080,7 @@
           <a href="${esc(rtHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30">爛番茄 ↗</a>
           <a href="${esc(doubanHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">豆瓣 ↗</a>
           <a href="${esc(trailerHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-500/40 hover:bg-red-500/30">預告片 ▶</a>
-          <a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">TMDB ↗</a>
+          ${it.tmdb_url ? `<a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">TMDB ↗</a>` : ''}
         </div>
 
         ${theaterBookingHtml}
@@ -1201,7 +1134,6 @@
         btn.addEventListener('click', () => {
           autoFilter.tag = btn.dataset.filterTag;
           closeModal();
-          switchTab('auto');
           renderAutoFilters();
           renderAutoGrid();
         });
@@ -1212,7 +1144,6 @@
           document.getElementById('autoSearch').value = autoFilter.q;
           scheduleTmdbSearch(autoFilter.q);
           closeModal();
-          switchTab('auto');
           renderAutoGrid();
         });
       });
@@ -1732,27 +1663,21 @@
     // ==================== BOOT ====================
     async function boot() {
       renderAutoFilters();
-      renderCharts();
       try {
         const res = await fetch('./data/watchlist.json?t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         autoItems = Array.isArray(data.items) ? data.items : [];
-        platformCharts = data.platform_charts && typeof data.platform_charts === 'object' && !Array.isArray(data.platform_charts)
-          ? data.platform_charts
-          : null;
         const aiCnt = typeof data.ai_enriched_count === 'number' ? data.ai_enriched_count : autoItems.filter(x => x.ai_insight && ((x.ai_insight.cons && x.ai_insight.cons.length) || (x.ai_insight.trivia && x.ai_insight.trivia.length))).length;
         document.getElementById('updatedMeta').textContent =
           `最後更新：${data.updated_at || '未知'}｜共 ${autoItems.length} 部（AI 已補 ${aiCnt} 部）`;
         renderAutoGrid();
-        renderCharts();
       } catch (err) {
-        document.getElementById('updatedMeta').textContent = '自動片庫與 TMDB 榜單讀取失敗';
+        document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗';
         const msg = document.getElementById('autoStatusMsg');
         msg.classList.remove('hidden');
         msg.innerHTML = '無法讀取 <code>data/watchlist.json</code>（' + esc(err.message) + '）。若剛上傳檔案，請先確認 GitHub Actions 的 <b>Auto Update Watchlist</b> 已執行成功，並重新整理頁面。';
         renderAutoGrid();
-        renderCharts();
       }
     }
 

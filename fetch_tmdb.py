@@ -12,16 +12,26 @@
 只使用 Python 內建函式庫（不需 pip install）。
 """
 
+import csv
+import hashlib
+import html
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timedelta, timezone
+from html.parser import HTMLParser
 
 API_BASE = "https://api.themoviedb.org/3"
+NETFLIX_TSV_URL = "https://www.netflix.com/tudum/top10/data/all-weeks-countries.tsv"
+ATMOVIES_URLS = {
+    "now_playing": "https://www.atmovies.com.tw/movie/now/",
+    "upcoming": "https://www.atmovies.com.tw/movie/next/",
+}
 GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_GROQ_MODELS = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
 GROQ_MAX_ATTEMPTS = 3
@@ -45,6 +55,199 @@ def tmdb_get(path: str, api_key: str, params: dict | None = None, lang: str = "z
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "WatchlistAuto/5.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_text(url: str, source: str) -> str | None:
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "text/html,text/tab-separated-values,*/*", "User-Agent": "WatchlistAuto/5.0"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read()
+            charset = resp.headers.get_content_charset() or "utf-8"
+        try:
+            return raw.decode(charset)
+        except (LookupError, UnicodeDecodeError):
+            for encoding in ("utf-8", "big5", "cp950"):
+                try:
+                    return raw.decode(encoding)
+                except (LookupError, UnicodeDecodeError):
+                    continue
+            return raw.decode("utf-8", errors="replace")
+    except Exception as exc:
+        print(f"[WARN] {source} fetch failed; skipping source: {exc}")
+        return None
+
+
+def fetch_netflix_tw_seeds() -> list[dict]:
+    text = fetch_text(NETFLIX_TSV_URL, "Netflix Taiwan weekly chart")
+    if text is None:
+        return []
+    if not text.strip():
+        print("[WARN] Netflix TSV is empty; skipping weekly chart.")
+        return []
+    try:
+        rows = list(csv.DictReader(text.splitlines(), delimiter="\t"))
+        taiwan_rows = [row for row in rows if (row.get("country_iso2") or "").upper() == "TW"]
+        if not taiwan_rows:
+            print("[WARN] Netflix TSV has no Taiwan rows; skipping weekly chart.")
+            return []
+        latest_week = max((row.get("week") or "").strip() for row in taiwan_rows)
+        picked = []
+        for category in ("TV", "Films"):
+            category_rows = [
+                row for row in taiwan_rows
+                if (row.get("week") or "").strip() == latest_week
+                and (row.get("category") or "").strip().casefold() == category.casefold()
+            ]
+            category_rows.sort(key=lambda row: int(row.get("weekly_rank") or 9999))
+            for row in category_rows[:10]:
+                title = (row.get("show_title") or "").strip()
+                if title:
+                    picked.append({
+                        "title": title,
+                        "search_title": clean_netflix_title(title),
+                        "media_type": "tv" if category == "TV" else "movie",
+                        "rank": int(row.get("weekly_rank") or len(picked) + 1),
+                        "week": latest_week,
+                    })
+        print(f"[INFO] Netflix Taiwan latest week {latest_week}: {len(picked)} seeds.")
+        return picked
+    except Exception as exc:
+        print(f"[WARN] Netflix TSV parse failed; skipping weekly chart: {exc}")
+        return []
+
+
+def clean_netflix_title(title: str) -> str:
+    return re.sub(
+        r"\s*:\s*(?:Season\s+\d+|Limited\s+Series|Part\s+\d+)\s*$",
+        "",
+        title,
+        flags=re.IGNORECASE,
+    ).strip()
+
+
+class AtmoviesParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tokens: list[tuple[str, str]] = []
+        self.anchor: tuple[str, list[str]] | None = None
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attrs_map = dict(attrs)
+        if tag in ("script", "style"):
+            self.skip_depth += 1
+        if tag == "a" and not self.skip_depth:
+            self.anchor = (attrs_map.get("href") or "", [])
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style") and self.skip_depth:
+            self.skip_depth -= 1
+        if tag == "a" and self.anchor:
+            href, parts = self.anchor
+            title = " ".join(" ".join(parts).split())
+            if title:
+                self.tokens.append(("anchor", f"{title}\t{href}"))
+            self.anchor = None
+
+    def handle_data(self, data: str) -> None:
+        if self.skip_depth:
+            return
+        if self.anchor is not None:
+            self.anchor[1].append(data)
+        elif data.strip():
+            self.tokens.append(("text", data.strip()))
+
+
+def parse_atmovies_page(kind: str, text: str) -> list[dict]:
+    parser = AtmoviesParser()
+    parser.feed(text)
+    today = datetime.now(TW_TZ).date()
+    entries = []
+    movie_anchors = [
+        (index, value.split("\t", 1))
+        for index, (token_kind, value) in enumerate(parser.tokens)
+        if token_kind == "anchor" and "/movie/" in value.split("\t", 1)[-1]
+    ]
+    seen_urls = set()
+    for anchor_index, (index, (title, href)) in enumerate(movie_anchors):
+        if not href or any(x in href for x in ("/movie/now/", "/movie/next/")) or href in seen_urls:
+            continue
+        seen_urls.add(href)
+        last_duplicate = anchor_index
+        while last_duplicate + 1 < len(movie_anchors) and movie_anchors[last_duplicate + 1][1][1] == href:
+            last_duplicate += 1
+        content_start = movie_anchors[last_duplicate][0] + 1
+        end = movie_anchors[last_duplicate + 1][0] if last_duplicate + 1 < len(movie_anchors) else len(parser.tokens)
+        neighborhood = " ".join(val for _, val in parser.tokens[content_start:end])
+        date_match = re.search(
+            r"(?:上映(?:日期)?|預計上映|上映時間)?\s*[:：]?\s*(20\d{2})\s*[./年-]\s*(\d{1,2})\s*[./月-]\s*(\d{1,2})\s*日?",
+            neighborhood,
+        )
+        if not date_match:
+            continue
+        try:
+            release = date(*(int(part) for part in date_match.groups()))
+        except ValueError:
+            continue
+        if kind == "upcoming" and not (today <= release <= today + timedelta(days=90)):
+            continue
+        runtime_match = re.search(r"(?:片長|片長約)\s*[:：]?\s*(\d{2,3})\s*分", neighborhood)
+        screens_match = re.search(r"(\d{1,3})\s*廳", neighborhood)
+        parsed_url = urllib.parse.urlparse(urllib.parse.urljoin("https://www.atmovies.com.tw", href))
+        if parsed_url.hostname not in ("www.atmovies.com.tw", "atmovies.com.tw"):
+            continue
+        absolute_url = parsed_url._replace(scheme="https", netloc="www.atmovies.com.tw").geturl()
+        entries.append({
+            "title": html.unescape(title).strip(),
+            "tw_release_date": release.isoformat(),
+            "theater_screens": int(screens_match.group(1)) if screens_match else 0,
+            "runtime_minutes": int(runtime_match.group(1)) if runtime_match else 0,
+            "atmovies_url": absolute_url,
+            "theater_status": kind,
+        })
+    if kind == "now_playing":
+        entries.sort(key=lambda item: item["theater_screens"], reverse=True)
+        entries = entries[:25]
+    else:
+        entries.sort(key=lambda item: item["tw_release_date"])
+        entries = entries[:15]
+    print(f"[INFO] Atmovies {kind}: parsed {len(entries)} qualifying titles.")
+    return entries
+
+
+def fetch_atmovies_seeds(kind: str) -> list[dict]:
+    url = ATMOVIES_URLS[kind]
+    text = fetch_text(url, f"Atmovies {kind}")
+    if text is None:
+        return []
+    if not text.strip():
+        print(f"[WARN] Atmovies {kind} page is empty; skipping source.")
+        return []
+    try:
+        entries = parse_atmovies_page(kind, text)
+        if not entries:
+            print(f"[WARN] Atmovies {kind} returned no parseable entries.")
+        return entries
+    except Exception as exc:
+        print(f"[WARN] Atmovies {kind} parse failed; skipping source: {exc}")
+        return []
+
+
+def search_tmdb_id(api_key: str, media_type: str, title: str) -> int | None:
+    try:
+        data = tmdb_get(
+            f"/search/{media_type}",
+            api_key,
+            {"query": title, "include_adult": "false", "page": 1},
+        )
+        rows = data.get("results") or []
+        return int(rows[0]["id"]) if rows and rows[0].get("id") else None
+    except Exception as exc:
+        print(f"[WARN] TMDB {media_type} search failed for {title!r}; keeping source entry: {exc}")
+        return None
 
 
 def get_tw_providers(api_key: str, media_type: str) -> list[dict]:
@@ -356,6 +559,103 @@ def collect_items(
     return sorted(items_by_uid.values(), key=lambda x: x["popularity"], reverse=True)
 
 
+def add_prioritized_id(prioritized_ids: dict[str, list[int]], media_type: str, tmdb_id: int | None) -> None:
+    if tmdb_id and tmdb_id not in prioritized_ids[media_type]:
+        prioritized_ids[media_type].insert(0, tmdb_id)
+
+
+def make_raw_theater_item(seed: dict) -> dict:
+    title = seed["title"]
+    uid_hash = hashlib.sha1((title + seed.get("atmovies_url", "")).encode("utf-8")).hexdigest()[:12]
+    runtime = seed.get("runtime_minutes") or 0
+    return {
+        "uid": f"atmovies_{uid_hash}",
+        "media_type": "movie",
+        "type_label": "電影",
+        "tw_title": title,
+        "original_title": "",
+        "year": seed["tw_release_date"][:4],
+        "release_date": seed["tw_release_date"],
+        "tw_release_date": seed["tw_release_date"],
+        "length_label": f"{runtime} 分鐘" if runtime else "片長待確認",
+        "runtime_minutes": runtime,
+        "episodes": 1,
+        "genres": [],
+        "rating": 0,
+        "vote_count": 0,
+        "popularity": 0,
+        "overview": "此片暫未對齊 TMDB，資料來自開眼電影網。",
+        "poster_url": "",
+        "tw_flatrate": [],
+        "tw_rent": [],
+        "directors": [],
+        "same_director_works": [],
+        "cast": [],
+        "related": [],
+        "trailer_url": "",
+        "tmdb_url": "",
+        "theater_status": seed["theater_status"],
+        "theater_screens": seed.get("theater_screens", 0),
+        "atmovies_url": seed.get("atmovies_url", ""),
+    }
+
+
+def apply_seed_metadata(
+    items: list[dict],
+    netflix_seeds: list[dict],
+    theater_seeds: list[dict],
+) -> tuple[set[str], int, int]:
+    by_uid = {item["uid"]: item for item in items}
+    priority_uids: set[str] = set()
+    netflix_aligned = 0
+    theater_aligned = 0
+    today = datetime.now(TW_TZ).date()
+
+    for seed in netflix_seeds:
+        item = by_uid.get(f"{seed['media_type']}_{seed.get('tmdb_id')}")
+        if not item:
+            continue
+        netflix_aligned += 1
+        if not isinstance(item.get("tags"), list):
+            item["tags"] = []
+        if "Netflix 台灣週榜" not in item["tags"]:
+            item["tags"].append("Netflix 台灣週榜")
+        if seed["rank"] < item.get("netflix_tw_rank", seed["rank"] + 1):
+            item["netflix_tw_rank"] = seed["rank"]
+            item["netflix_tw_week"] = seed["week"]
+        priority_uids.add(item["uid"])
+
+    for seed in theater_seeds:
+        item = by_uid.get(f"movie_{seed.get('tmdb_id')}") if seed.get("tmdb_id") else None
+        if item:
+            theater_aligned += 1
+            priority_uids.add(item["uid"])
+        else:
+            item = make_raw_theater_item(seed)
+            items.append(item)
+            by_uid[item["uid"]] = item
+            priority_uids.add(item["uid"])
+
+        item["theater_status"] = seed["theater_status"]
+        item["tw_release_date"] = seed["tw_release_date"]
+        item["atmovies_url"] = seed.get("atmovies_url", "")
+        if seed["theater_status"] == "now_playing":
+            item["theater_screens"] = seed.get("theater_screens", 0)
+            item["in_theaters"] = True
+            item.pop("is_theater_upcoming", None)
+            try:
+                release_date = date.fromisoformat(seed["tw_release_date"])
+                if (today - release_date).days > 180:
+                    item["is_rerelease"] = True
+            except ValueError:
+                print(f"[WARN] Invalid Atmovies release date: {seed['tw_release_date']!r}")
+        else:
+            item["is_theater_upcoming"] = True
+            item.pop("in_theaters", None)
+
+    return priority_uids, netflix_aligned, theater_aligned
+
+
 def load_cached_ai_insights(path: str) -> dict[str, dict]:
     if not os.path.exists(path):
         return {}
@@ -588,17 +888,36 @@ def main() -> int:
 
     print("[INFO] Fetching comprehensive TMDB Taiwan data (V6)...")
     platform_charts, prioritized_ids = collect_platform_charts(api_key)
+
+    netflix_seeds = fetch_netflix_tw_seeds()
+    for seed in netflix_seeds:
+        seed["tmdb_id"] = search_tmdb_id(api_key, seed["media_type"], seed["search_title"])
+        add_prioritized_id(prioritized_ids, seed["media_type"], seed["tmdb_id"])
+    netflix_aligned = sum(1 for seed in netflix_seeds if seed.get("tmdb_id"))
+    print(f"[INFO] Netflix Taiwan TMDB alignment: {netflix_aligned}/{len(netflix_seeds)}.")
+
+    theater_seeds = fetch_atmovies_seeds("now_playing") + fetch_atmovies_seeds("upcoming")
+    for seed in theater_seeds:
+        seed["tmdb_id"] = search_tmdb_id(api_key, "movie", seed["title"])
+        add_prioritized_id(prioritized_ids, "movie", seed["tmdb_id"])
+    theater_aligned = sum(1 for seed in theater_seeds if seed.get("tmdb_id"))
+    print(f"[INFO] Atmovies TMDB alignment: {theater_aligned}/{len(theater_seeds)}.")
+
     items = collect_items(api_key, max_per_type=150, prioritized_ids=prioritized_ids)
     if not items:
         print("[ERROR] TMDB returned no items; keeping existing watchlist.json unchanged.", file=sys.stderr)
         return 1
 
+    seed_priority_uids, netflix_aligned, theater_aligned = apply_seed_metadata(
+        items, netflix_seeds, theater_seeds
+    )
     prioritized_uids = {
         entry["uid"]
         for value in platform_charts.values() if isinstance(value, dict)
         for rows in value.values() if isinstance(rows, list)
         for entry in rows if isinstance(entry, dict) and entry.get("uid")
     }
+    prioritized_uids.update(seed_priority_uids)
     item_by_uid = {item["uid"]: item for item in items}
     for platform, tables in platform_charts.items():
         if platform == "updated_at" or platform == "theaters":
@@ -613,14 +932,20 @@ def main() -> int:
                 print(f"[WARN] Dropping {kind} chart entry without detail: {entry['uid']}")
                 continue
             if kind == "now_playing":
-                item["in_theaters"] = True
+                if item.get("theater_status") != "upcoming":
+                    item["in_theaters"] = True
             else:
-                item["is_theater_upcoming"] = True
-                item["release_date"] = entry["release_date"] or item.get("release_date", "")
+                if item.get("theater_status") != "now_playing":
+                    item["is_theater_upcoming"] = True
+                    item["release_date"] = entry["release_date"] or item.get("release_date", "")
             retained.append(entry)
         platform_charts["theaters"][kind] = retained
 
     enriched_count = enrich_with_groq(items, cached_ai, groq_key, max_new=40, priority_uids=prioritized_uids)
+    print(
+        f"[INFO] Real seed summary: Netflix {netflix_aligned}/{len(netflix_seeds)} aligned; "
+        f"Atmovies {theater_aligned}/{len(theater_seeds)} aligned."
+    )
 
     payload = {
         "updated_at": datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M UTC+8"),
