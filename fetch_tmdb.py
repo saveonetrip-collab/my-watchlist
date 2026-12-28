@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-自動抓取 TMDB 台灣全面影劇/電影資料，並透過 Groq API 自動補上「勸退點＆冷知識」（V5）。
+自動抓取 TMDB 台灣影劇/電影與平台榜單，並透過 Groq API 自動補上「勸退點＆冷知識」（V6）。
 特色：
-- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + Netflix / Apple TV / Max / Disney+ / Prime Video + 高分經典（電影、影集各最多 150 部）
+- 全面覆蓋：每週熱門 + 台灣熱映/播映中 + 五大平台榜單與院線榜單 + 高分經典（核心片庫電影、影集各最多 150 部）
+- 榜單進榜作品優先補齊 TMDB 詳情，總片庫控制在約 300～450 部
 - 讀取既有 data/watchlist.json 快取 ai_insight，已補過的影片不重複呼叫 AI，省額度又快
 - 自動使用 Groq API（openai/gpt-oss-120b，失敗自動退回 qwen/qwen3.8-27b、openai/gpt-oss-20b）批次產生繁體中文「勸退點」＋「無雷/有雷冷知識」
 - 每批處理 5 部作品，依提示詞長度與輸出上限控制 60 秒 token 預算，降低觸及 API 速率限制的風險
@@ -30,7 +31,9 @@ GROQ_TPM_WINDOW_SECONDS = 60
 GROQ_MAX_OUTPUT_TOKENS = 1024
 _GROQ_TOKEN_REQUESTS: list[tuple[float, int]] = []
 TW_TZ = timezone(timedelta(hours=8))
-TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max", "disney", "amazon prime")
+TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max", "disney", "amazon prime", "prime video")
+NATIVE_PROVIDER_KEYWORDS = ("friday", "hami", "myvideo", "catchplay", "line tv")
+PLATFORM_NAMES = ("Netflix", "Max", "Disney+", "Apple TV", "Prime Video")
 _PERSON_CACHE: dict[int, list[dict]] = {}
 
 
@@ -59,6 +62,77 @@ def get_tw_providers(api_key: str, media_type: str) -> list[dict]:
         if any(k in lname for k in TARGET_PROVIDER_KEYWORDS) and "channel" not in lname:
             matched.append({"id": p["provider_id"], "name": name})
     return matched
+
+
+def collect_platform_charts(api_key: str) -> tuple[dict, dict[str, list[int]]]:
+    charts = {
+        "updated_at": datetime.now(TW_TZ).strftime("%Y-%m-%d"),
+        **{name: {"tv": [], "movie": []} for name in PLATFORM_NAMES},
+        "theaters": {"now_playing": [], "upcoming": []},
+    }
+    prioritized_ids: dict[str, list[int]] = {"tv": [], "movie": []}
+    providers_by_type = {media: get_tw_providers(api_key, media) for media in ("tv", "movie")}
+
+    for media_type, providers in providers_by_type.items():
+        try:
+            data = tmdb_get(f"/watch/providers/{media_type}", api_key, {"watch_region": "TW"})
+            native = []
+            for provider in data.get("results", []):
+                name = (provider.get("provider_name") or "").strip()
+                if any(keyword in name.lower() for keyword in NATIVE_PROVIDER_KEYWORDS):
+                    native.append({"id": provider.get("provider_id"), "name": name})
+            print(f"[INFO] Taiwan local {media_type} providers: {json.dumps(native, ensure_ascii=False)}")
+        except Exception as exc:
+            print(f"[WARN] Failed to check Taiwan local {media_type} providers: {exc}")
+
+        for platform in PLATFORM_NAMES:
+            keywords = {
+                "Netflix": ("netflix",),
+                "Max": ("max",),
+                "Disney+": ("disney",),
+                "Apple TV": ("apple tv",),
+                "Prime Video": ("prime", "amazon"),
+            }[platform]
+            matched = [
+                provider for provider in providers
+                if any(keyword in provider["name"].lower() for keyword in keywords)
+            ]
+            if not matched:
+                continue
+            params = {
+                "watch_region": "TW",
+                "with_watch_providers": "|".join(str(provider["id"]) for provider in matched),
+                "with_watch_monetization_types": "flatrate",
+                "sort_by": "popularity.desc",
+                "page": 1,
+            }
+            try:
+                rows = tmdb_get(f"/discover/{media_type}", api_key, params).get("results", [])[:10]
+            except Exception as exc:
+                print(f"[WARN] {platform} {media_type} chart failed: {exc}")
+                rows = []
+            for rank, row in enumerate(rows, start=1):
+                uid = f"{media_type}_{row['id']}"
+                charts[platform][media_type].append({"uid": uid, "rank": rank})
+                if row["id"] not in prioritized_ids[media_type]:
+                    prioritized_ids[media_type].append(row["id"])
+
+    for kind, path, limit in (("now_playing", "/movie/now_playing", 15), ("upcoming", "/movie/upcoming", 10)):
+        try:
+            rows = tmdb_get(path, api_key, {"region": "TW", "page": 1}).get("results", [])[:limit]
+        except Exception as exc:
+            print(f"[WARN] Taiwan theaters {kind} chart failed: {exc}")
+            rows = []
+        for rank, row in enumerate(rows, start=1):
+            uid = f"movie_{row['id']}"
+            entry = {"uid": uid, "rank": rank}
+            if kind == "upcoming":
+                entry["release_date"] = row.get("release_date") or ""
+            charts["theaters"][kind].append(entry)
+            if row["id"] not in prioritized_ids["movie"]:
+                prioritized_ids["movie"].append(row["id"])
+
+    return charts, prioritized_ids
 
 
 def get_person_other_works(api_key: str, person_id: int, exclude_tmdb_id: int) -> list[dict]:
@@ -204,10 +278,15 @@ def add_ids(candidates: list[int], rows: list[dict]) -> None:
             candidates.append(tid)
 
 
-def collect_items(api_key: str, max_per_type: int = 150) -> list[dict]:
+def collect_items(
+    api_key: str,
+    max_per_type: int = 150,
+    prioritized_ids: dict[str, list[int]] | None = None,
+) -> list[dict]:
     items_by_uid: dict[str, dict] = {}
     for media_type in ("tv", "movie"):
-        candidates: list[int] = []
+        required = list((prioritized_ids or {}).get(media_type, []))
+        candidates: list[int] = required.copy()
         candidate_target = max_per_type + max(30, max_per_type // 3)
 
         for page in range(1, 6):
@@ -258,8 +337,9 @@ def collect_items(api_key: str, max_per_type: int = 150) -> list[dict]:
                 break
 
         added = 0
+        detail_target = max_per_type + len(required)
         for tid in candidates:
-            if added >= max_per_type:
+            if added >= detail_target:
                 break
             try:
                 detail = tmdb_get(
@@ -410,7 +490,13 @@ def call_groq_batch(api_key: str, model: str, batch: list[dict]) -> list[dict]:
     return []
 
 
-def enrich_with_groq(items: list[dict], cached: dict[str, dict], api_key: str, max_new: int = 40) -> int:
+def enrich_with_groq(
+    items: list[dict],
+    cached: dict[str, dict],
+    api_key: str,
+    max_new: int = 40,
+    priority_uids: set[str] | None = None,
+) -> int:
     # 1. Restore cached AI insights
     reused = 0
     to_fetch = []
@@ -427,6 +513,8 @@ def enrich_with_groq(items: list[dict], cached: dict[str, dict], api_key: str, m
         print("[INFO] GROQ_API_KEY not set; skipping AI enrichment.")
         return 0
 
+    priorities = priority_uids or set()
+    to_fetch.sort(key=lambda item: item["uid"] not in priorities)
     targets = to_fetch[:max_new]
     batch_size = 5
     enriched = 0
@@ -498,13 +586,41 @@ def main() -> int:
     out_path = os.path.join("data", "watchlist.json")
     cached_ai = load_cached_ai_insights(out_path)
 
-    print("[INFO] Fetching comprehensive TMDB Taiwan data (V5)...")
-    items = collect_items(api_key, max_per_type=150)
+    print("[INFO] Fetching comprehensive TMDB Taiwan data (V6)...")
+    platform_charts, prioritized_ids = collect_platform_charts(api_key)
+    items = collect_items(api_key, max_per_type=150, prioritized_ids=prioritized_ids)
     if not items:
         print("[ERROR] TMDB returned no items; keeping existing watchlist.json unchanged.", file=sys.stderr)
         return 1
 
-    enriched_count = enrich_with_groq(items, cached_ai, groq_key, max_new=40)
+    prioritized_uids = {
+        entry["uid"]
+        for value in platform_charts.values() if isinstance(value, dict)
+        for rows in value.values() if isinstance(rows, list)
+        for entry in rows if isinstance(entry, dict) and entry.get("uid")
+    }
+    item_by_uid = {item["uid"]: item for item in items}
+    for platform, tables in platform_charts.items():
+        if platform == "updated_at" or platform == "theaters":
+            continue
+        for media_type, rows in tables.items():
+            tables[media_type] = [entry for entry in rows if entry["uid"] in item_by_uid]
+    for kind in ("now_playing", "upcoming"):
+        retained = []
+        for entry in platform_charts["theaters"][kind]:
+            item = item_by_uid.get(entry["uid"])
+            if not item:
+                print(f"[WARN] Dropping {kind} chart entry without detail: {entry['uid']}")
+                continue
+            if kind == "now_playing":
+                item["in_theaters"] = True
+            else:
+                item["is_theater_upcoming"] = True
+                item["release_date"] = entry["release_date"] or item.get("release_date", "")
+            retained.append(entry)
+        platform_charts["theaters"][kind] = retained
+
+    enriched_count = enrich_with_groq(items, cached_ai, groq_key, max_new=40, priority_uids=prioritized_uids)
 
     payload = {
         "updated_at": datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M UTC+8"),
@@ -513,10 +629,12 @@ def main() -> int:
         "ai_enriched_count": sum(1 for x in items if isinstance(x.get("ai_insight"), dict) and (x["ai_insight"].get("cons") or x["ai_insight"].get("trivia"))),
         "ai_new_this_run": enriched_count,
         "items": items,
+        "platform_charts": platform_charts,
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"[OK] Saved {len(items)} items to {out_path} (AI total: {payload['ai_enriched_count']})")
+    size_bytes = os.path.getsize(out_path)
+    print(f"[OK] Saved {len(items)} items to {out_path} (AI total: {payload['ai_enriched_count']}, JSON: {size_bytes / 1024:.1f} KiB)")
     return 0
 
 

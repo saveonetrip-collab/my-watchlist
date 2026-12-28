@@ -42,7 +42,7 @@
       <!-- 2 Main Tabs -->
       <nav class="grid grid-cols-2 gap-1.5 bg-[#0F172A] p-1 rounded-xl border border-slate-800">
         <button type="button" data-tab="auto" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950">自動更新片庫</button>
-        <button type="button" data-tab="charts" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">三平台 Top 10 (60)</button>
+        <button type="button" data-tab="charts" class="main-tab py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">TMDB 台灣榜單</button>
       </nav>
     </div>
   </header>
@@ -104,22 +104,28 @@
       </section>
     </section>
 
-    <!-- TAB 3: PLATFORM TOP 10 (60) -->
+    <!-- Taiwan streaming and theater charts -->
     <section id="tab-charts" class="hidden space-y-3">
       <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-black text-white">台灣三平台 Top 10 榜單（共 60 部）</h2>
-            <p class="text-[11px] text-slate-400">資料基準日：2026-12-25 FlixPatrol 台灣日榜｜點「查評＆勸退」可直接複製去識別指令</p>
+            <h2 id="chartHeading" class="text-sm font-black text-white">TMDB 台灣各平台熱門排行</h2>
+            <p id="chartSubtitle" class="text-[11px] text-slate-400">讀取榜單中…</p>
           </div>
-          <div id="chartPlatformPills" class="flex items-center gap-1.5"></div>
+          <div id="chartPlatformPills" class="flex max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-chart-type="tv" class="chart-type-btn px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950">影集 Top 10</button>
-          <button type="button" data-chart-type="movies" class="chart-type-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">電影 Top 10</button>
+        <div id="chartModePills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" data-chart-mode="tv" class="chart-mode-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold">影集 Top 10</button>
+          <button type="button" data-chart-mode="movie" class="chart-mode-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold">電影 Top 10</button>
+          <button type="button" data-chart-mode="now_playing" class="chart-mode-btn hidden shrink-0 px-3 py-1 rounded-full text-xs font-bold">熱映中</button>
+          <button type="button" data-chart-mode="upcoming" class="chart-mode-btn hidden shrink-0 px-3 py-1 rounded-full text-xs font-bold">即將上映</button>
         </div>
       </div>
       <div id="chartsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      <div id="theaterLinks" class="hidden bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2">
+        <h3 class="text-xs font-black text-white">查時刻表／訂票</h3>
+        <div class="flex flex-wrap gap-2"></div>
+      </div>
     </section>
   </main>
 
@@ -148,118 +154,6 @@
       if (b) {
         b.classList.remove('hidden');
         b.textContent = '畫面執行錯誤：' + msg + ' (line ' + line + ')';
-      }
-    };
-
-    // ==================== VERIFIED TOP 10 CHARTS ====================
-    const PLATFORM_CHARTS = {
-      'Netflix': {
-        label: 'Netflix 台灣',
-        badgeColor: 'text-red-300 bg-red-500/15 border-red-500/35',
-        accent: '#EF4444',
-        asOfDate: '2026-12-25',
-        tv: [
-          { rank: 1, twTitle: '夢響年代', originalTitle: 'Tantara', genre: '韓劇 / 時代劇情', hook: '金牌編劇盧熙京攜手宋慧喬與孔劉，描繪 1960–1980 年代韓國演藝圈底層青年追夢群像。' },
-          { rank: 2, twTitle: '我們的藍調時光', originalTitle: 'Our Blues', genre: '台劇 / 人生群像', hook: '改編自同名經典韓劇並由周渝民與張鈞甯主演，細膩呈現人生遺憾與告別後重拾愛的力量。' },
-          { rank: 3, twTitle: '天賦', originalTitle: 'Gift', genre: '韓劇 / 奇幻運動', hook: '金宇彬飾演跌入谷底的前職棒教練，獲看穿球員潛力的超能力並帶領弱勢高中棒球隊逆襲。' },
-          { rank: 4, twTitle: '百日謊言', originalTitle: '100 Days of Deception', genre: '韓劇 / 諜報愛情', hook: '1932 年日治京城，金裕貞飾演天才扒手偽裝潛入總督府臥底百日，與朴珍榮展開虐戀。' },
-          { rank: 5, twTitle: '國民Quiz', originalTitle: 'Quiztopia', genre: '日劇 / 反烏托邦驚悚', hook: '山田孝之化身掌握國家權力的電視益智節目主持人，少女為復仇報名十週年殘酷大賽。' },
-          { rank: 6, twTitle: '藥師少女的獨語', originalTitle: 'The Apothecary Diaries', genre: '動畫 / 懸疑推理', hook: '貓貓與壬氏在後宮與市井間持續解開毒殺與權謀案件（S3 於 2026-10 起更新）。' },
-          { rank: 7, twTitle: '十萬狂花入夢來', originalTitle: 'Blossom in Darkness', genre: '陸劇 / 古裝玄幻', hook: '李宏毅化身千年魔頭綁定孫珍妮，攜手揭開詭案幕後陰謀並展開暗黑仙俠愛戀。' },
-          { rank: 8, twTitle: '愚者之夜', originalTitle: 'Fool Night', genre: '動畫 / 科幻懸疑', hook: '失去陽光的永夜未來，窮人接受轉化為植物「靈花」的手術後捲入連環殺人與制度黑幕。' },
-          { rank: 9, twTitle: '不為人知的故事', originalTitle: 'The Story Untold', genre: '陸劇 / 愛情犯罪', hook: '改編自 Twentine 小說，描繪文物修復師楊昭與臥底緝毒警陳銘生橫跨分離的刻骨虐戀。' },
-          { rank: 10, twTitle: '兩京十五日', originalTitle: 'River of No Return', genre: '陸劇 / 古裝傳奇', hook: '成毅與林更新主演，南京太子朱瞻基捲入陰謀，必須在十五日內趕回北京受詔。' }
-        ],
-        movies: [
-          { rank: 1, twTitle: '功夫(國際版)', originalTitle: 'KungFu (International Cut)', genre: '台片 / 奇幻動作', hook: '九把刀重剪 114 分鐘「報仇版」，兩名高中生遇上戴立忍飾演的神祕流浪漢，捲入江湖恩怨。' },
-          { rank: 2, twTitle: '後來，有個克里夫', originalTitle: 'THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH', genre: '美片 / 犯罪驚悚', hook: '大衛·芬奇執導、昆汀編劇，布萊德·彼特回歸化身 1977 年好萊塢平事人捲入黑幫風暴。' },
-          { rank: 3, twTitle: '空槍', originalTitle: 'V', genre: '華語 / 犯罪劇情', hook: '韓延執導，朱一龍、梁家輝與檀健次飆戲，取材 1990 年代香港悍匪綁架富商案。' },
-          { rank: 4, twTitle: '人生來點甜', originalTitle: 'Give Me Some Sugah', genre: '美片 / 勵志劇情', hook: '泰拉姬·P·漢森主演，升職落空的會計師五十歲前毅然辭職開設烘焙坊並面對病痛考驗。' },
-          { rank: 5, twTitle: '沙丘', originalTitle: 'Dune', genre: '美片 / 科幻史詩', hook: '提摩西·夏勒梅主演，少年保羅隨家族接管厄拉科斯星，遭遇背叛後展開荒漠求生。' },
-          { rank: 6, twTitle: '無痛先生', originalTitle: 'Novocaine', genre: '美片 / 動作喜劇', hook: '傑克·奎德飾演天生無痛覺的銀行副理，女友遭挾持後將罕見體質化為救援武器。' },
-          { rank: 7, twTitle: '以他之名', originalTitle: 'Proxies', genre: '西班牙 / 懸疑驚悚', hook: '《佈局》名導奧瑞歐·保羅執導，平安夜一名男子走進警局自首掀開雙重身分迷霧。' },
-          { rank: 8, twTitle: '陰兒房：穿越陰深處', originalTitle: 'Insidious: Out of the Further', genre: '美片 / 恐怖驚悚', hook: '年輕母親發現自己不僅能進入「陰深處」煉獄空間，更能將惡靈帶回現實引發危機。' },
-          { rank: 9, twTitle: '超人', originalTitle: 'Superman', genre: '美片 / 超級英雄', hook: '詹姆斯·岡恩執導的 DC 重啟之作，超人在路瑟操縱輿論下守護信念（未直接進入台頁核對年份）。' },
-          { rank: 10, twTitle: '蜘蛛人：重生日', originalTitle: 'Spider-Man: Brand New Day', genre: '美片 / 超級英雄', hook: '遺忘魔咒四年後，孤獨守護紐約的彼得·帕克面臨超能力變異與心靈感應者威脅。' }
-        ],
-        note: '交叉對照官方 Netflix Tudum 台灣週榜（2026-12-14 至 12-20）：影集前二為《我們的藍調時光》與《夢響年代》，電影冠軍為《功夫(國際版)》。',
-        sources: [
-          { label: 'FlixPatrol Netflix TW (2026-12-25)', url: 'https://flixpatrol.com/top10/netflix/taiwan/2026-12-25/' },
-          { label: 'Netflix Tudum 台灣影集週榜', url: 'https://www.netflix.com/tudum/top10/taiwan/tv' },
-          { label: 'Netflix Tudum 台灣電影週榜', url: 'https://www.netflix.com/tudum/top10/taiwan' }
-        ]
-      },
-      'HBO Max': {
-        label: 'HBO Max 台灣',
-        badgeColor: 'text-indigo-300 bg-indigo-500/15 border-indigo-500/35',
-        accent: '#6366F1',
-        asOfDate: '2026-12-25',
-        tv: [
-          { rank: 1, twTitle: '信號（Signal）', originalTitle: 'Signal', genre: '韓劇 / 犯罪懸疑', hook: '刑警透過神秘舊對講機跨時空聯手破案，搭配第 2 季 12 月回歸話題穩居榜首。' },
-          { rank: 2, twTitle: '代考風暴', originalTitle: 'The Substitute', genre: '韓劇 / 校園懸疑', hook: '名校特招資優生遭富家子弟威脅，被迫捲入韓國大學修能代考與心理博弈。' },
-          { rank: 3, twTitle: '鄉村魔髮師', originalTitle: 'The Village Barber', genre: '韓綜 / 實境療癒', hook: '朴寶劍攜手李相二、郭東延在偏鄉經營療癒理髮廳，S2 於 11 月底開播後人氣攀升。' },
-          { rank: 4, twTitle: '鍍金年代', originalTitle: 'The Gilded Age', genre: '歐美 / 歷史劇情', hook: '19 世紀末紐約上流社會新舊權貴交鋒，第 4 季於 2026-12-20 迎來季終持續長紅。' },
-          { rank: 5, twTitle: '沙丘：預言', originalTitle: 'Dune: Prophecy', genre: '科幻 / 劇情', hook: '聚焦《沙丘》正傳萬年前的貝尼潔瑟睿德姊妹會起源與帝國權謀，穩守前五。' },
-          { rank: 6, twTitle: '賤熊：動畫版（暫譯）', originalTitle: 'Ted: The Animated Series', genre: '動畫 / 成人喜劇', hook: '承接電影版《熊麻吉 2》12 年後續集，約翰與泰德各自成家成為鄰居卻依舊荒唐。' },
-          { rank: 7, twTitle: '倫敦神探（暫譯）', originalTitle: 'Strike', genre: '英劇 / 偵探懸疑', hook: '改編自 J.K. 羅琳筆下科莫藍·史崔克偵探小說系列，私家偵探搭檔偵破離奇懸案。' },
-          { rank: 8, twTitle: 'Voice', originalTitle: 'Voice', genre: '韓劇 / 犯罪驚悚', hook: '經典 112 舉報中心黃金時間組刑偵韓劇，靠敏銳聽覺與直覺在生死瞬間追緝兇手。' },
-          { rank: 9, twTitle: 'Missing：他們存在過', originalTitle: 'Missing: The Other Side', genre: '韓劇 / 奇幻懸疑', hook: '圍繞收容失蹤亡者靈魂的神秘村莊展開，生者與靈魂協力找出真相與屍骨。' },
-          { rank: 10, twTitle: 'Secrets of Ancient Structures（正式譯名未定）', originalTitle: 'Secrets of Ancient Structures', genre: '紀錄片 / 歷史建築', hook: 'Discovery 頻道 12 月 15 日上架的古文明建築紀實節目，探索古代工程謎團。' }
-        ],
-        movies: [
-          { rank: 1, twTitle: '哈利波特：神秘的魔法石', originalTitle: "Harry Potter and the Philosopher's Stone", genre: '奇幻 / 冒險', hook: '伴隨 HBO 原創影集版 12/25 聖誕首播話題發酵，首部電影版連續多日稱霸榜首。' },
-          { rank: 2, twTitle: '揭密日', originalTitle: 'Disclosure Day', genre: '科幻 / 驚悚', hook: '史蒂芬·史匹柏執導 2026 UFO 大片，艾蜜莉·布朗主演揭開外星生命存在證據。' },
-          { rank: 3, twTitle: '哈利波特：消失的密室', originalTitle: 'Harry Potter and the Chamber of Secrets', genre: '奇幻 / 冒險', hook: '哈利二年級重返霍格華茲調查石化事件，搭上聖誕連假重溫熱潮升至第 3 名。' },
-          { rank: 4, twTitle: '沙丘：第二部', originalTitle: 'Dune: Part Two', genre: '科幻 / 史詩', hook: '保羅·亞崔迪聯手弗瑞曼人展開復仇與命運抉擇，在串流平台依舊長銷不墜。' },
-          { rank: 5, twTitle: '去年聖誕節', originalTitle: 'Last Christmas', genre: '愛情 / 喜劇', hook: '聖誕節應景愛情喜劇，倫敦節慶氛圍下的人生失意女子遇上改變自己的神秘男子。' },
-          { rank: 6, twTitle: '超異能快感：魔法之書', originalTitle: 'Practical Magic 2', genre: '奇幻 / 劇情', hook: '珊卓·布拉克與妮可·基嫚回歸，歐文斯姊妹再次聯手破解跨越數世代的詛咒。' },
-          { rank: 7, twTitle: 'Lucky Strike（台譯未定，港譯《幸運煙》）', originalTitle: 'Lucky Strike', genre: '動作 / 戰爭', hook: '2026 年二戰題材電影，史考特·伊斯威特主演受傷美軍在突出部之役求生。' },
-          { rank: 8, twTitle: '橡樹街末日', originalTitle: 'The End of Oak Street', genre: '科幻 / 生存', hook: '安·海瑟薇與伊旺·麥奎格主演，1980 年代郊區社區遭異象席捲踏上時空逃生。' },
-          { rank: 9, twTitle: '諾曼第風暴', originalTitle: 'Pressure', genre: '歷史 / 戰爭', hook: '安德魯·史考特與布蘭登·費雪主演，重現 1944 諾曼第登陸前 72 小時氣象決策高壓。' },
-          { rank: 10, twTitle: '超異能快感', originalTitle: 'Practical Magic', genre: '奇幻 / 愛情', hook: '1998 年經典姊妹女巫電影，受續集上架帶動重回台灣榜單第十名。' }
-        ],
-        note: '註：2026-12-25 適逢影集版《哈利波特》首播日，預期隔日影集榜將出現波動；部分新上架節目（如 Lucky Strike、Secrets of Ancient Structures）之台灣官方繁中正式片名待確認。',
-        sources: [
-          { label: 'FlixPatrol Taiwan (2026-12-25)', url: 'https://flixpatrol.com/top10/streaming/taiwan/2026-12-25/' },
-          { label: 'FlixPatrol HBO Max TW (2026-12-23)', url: 'https://flixpatrol.com/top10/hbo-max/taiwan/2026-12-23/' },
-          { label: 'HBO Max 台灣《信號 S2》', url: 'https://www.hbomax.com/tw/zh/show/e17227d5-9603-4721-a65c-2fcdc83f2ccf/s2' }
-        ]
-      },
-      'Apple TV': {
-        label: 'Apple TV 台灣',
-        badgeColor: 'text-zinc-200 bg-zinc-200/10 border-zinc-400/35',
-        accent: '#E4E4E7',
-        asOfDate: '2026-12-25',
-        tv: [
-          { rank: 1, twTitle: '君主計畫：神秘組織與怪獸之謎', originalTitle: 'Monarch: Legacy of Monsters', genre: '科幻 / 冒險', hook: '「怪獸宇宙」影集，橫跨世代追查神祕組織「君主計畫」與泰坦巨獸真相（2026 推 S2）。' },
-          { rank: 2, twTitle: '末日地堡', originalTitle: 'Silo', genre: '科幻 / 冒險', hook: '毒害末世中居住於巨大地下地堡的數千居民，工程師茱麗葉逐步揭開驚人真相。' },
-          { rank: 3, twTitle: '人生切割術', originalTitle: 'Severance', genre: '科幻 / 驚悚', hook: '員工透過腦部手術徹底分離工作與私人記憶，卻在盧蒙工業發現巨大陰謀。', libraryId: 'severance' },
-          { rank: 4, twTitle: '外放特務組', originalTitle: 'Slow Horses', genre: '諜報 / 劇情', hook: '被下放到軍情五處冷門部門的失意特務，在毒舌主管帶領下處理英國危難。', libraryId: 'slow-horses' },
-          { rank: 5, twTitle: '誠實診療室', originalTitle: 'Shrinking', genre: '喜劇 / 劇情', hook: '喪妻心理治療師打破常規對個案直言不諱，引發一連串混亂卻療癒的改變。' },
-          { rank: 6, twTitle: '12 12 12', originalTitle: '12 12 12', genre: '犯罪 / 動作', hook: '橫跨 12 個月策劃、12 小時執行與 12 天追捕三線敘事，安東尼·麥凱與傑米·道南主演。' },
-          { rank: 7, twTitle: '賈斯汀', originalTitle: 'Timberlake', genre: '紀錄片 / 音樂', hook: 'Apple TV 四集授權紀錄片（2026-12-23 完結），回顧賈斯汀三十年演藝生涯與爭議。' },
-          { rank: 8, twTitle: '泰德拉索：錯棚教練趣事多', originalTitle: 'Ted Lasso', genre: '喜劇 / 運動', hook: '美式足球教練跨界執教英國足球隊，在逆境與磨合中帶來溫暖笑料。' },
-          { rank: 9, twTitle: '高桿拍檔', originalTitle: 'Stick', genre: '喜劇 / 運動', hook: '歐文·威爾森飾演前高爾夫球新星指導天才少年尋求救贖（2026-12 續訂 S3）。' },
-          { rank: 10, twTitle: '晨間直播秀', originalTitle: 'The Morning Show', genre: '劇情', hook: '聚焦美國晨間新聞團隊在收視競爭、職場醜聞與媒體權力角力下的風雲起伏。' }
-        ],
-        movies: [
-          { rank: 1, twTitle: 'F1® 電影', originalTitle: 'F1', genre: '運動 / 劇情', hook: '打破運動電影票房紀錄並入圍奧斯卡的賽車強片，呈現 F1 賽道速度對決與團隊羈絆。' },
-          { rank: 2, twTitle: '一級玩家', originalTitle: 'Ready Player One', genre: '科幻 / 冒險', hook: '史匹柏執導經典，少年玩家進入龐大虛擬實境「綠洲」爭奪創辦人彩蛋。' },
-          { rank: 3, twTitle: '蜘蛛人：離家日', originalTitle: 'Spider-Man: Far from Home', genre: '動作 / 超級英雄', hook: '彼得·帕克赴歐洲校外教學期間面對新威脅並肩負繼承超級英雄的考驗。' },
-          { rank: 4, twTitle: '史努比獻禮：史努比的12天', originalTitle: 'Snoopy Presents: 12 Days of Snoopy', genre: '動畫 / 家庭', hook: '2026-11-13 上線聖誕特別篇，史努比努力在最後 12 天證明自己有多乖。' },
-          { rank: 5, twTitle: '禁谷', originalTitle: 'The Gorge', genre: '驚悚 / 動作', hook: '麥爾斯·泰勒與安雅·泰勒-喬伊分守神祕峽谷兩側，當威脅浮現時攜手逃生。' },
-          { rank: 6, twTitle: '怒海戰艦', originalTitle: 'Greyhound', genre: '動作 / 劇情', hook: '湯姆·漢克斯飾演二戰驅逐艦艦長，率領 37 艘盟軍船隊突破狼群潛艇包圍。' },
-          { rank: 7, twTitle: '惡狼特工', originalTitle: 'Wolfs', genre: '動作 / 犯罪', hook: '喬治·克隆尼與布萊德·彼特飾演兩名針鋒相對的喬事專家，被迫聯手收拾殘局。' },
-          { rank: 8, twTitle: '查理布朗的聖誕節', originalTitle: 'A Charlie Brown Christmas', genre: '動畫 / 家庭', hook: '經典節慶短片，查理布朗在聖誕季的商業喧囂中尋找節日的真正意義。' },
-          { rank: 9, twTitle: 'MIB星際戰警', originalTitle: 'Men in Black', genre: '科幻 / 喜劇', hook: '經典外星人治安喜劇，機密組織探員低調處理地球上的外星訪客與星際危機。' },
-          { rank: 10, twTitle: '享受吧！一個人的旅行', originalTitle: 'Eat Pray Love', genre: '劇情 / 愛情', hook: '改編自暢銷回憶錄，女主角走出婚姻低谷並展開橫跨三國的自我探索之旅。' }
-        ],
-        note: '註：此為 Apple TV「訂閱串流榜」（非另行租片／購片之 Apple TV Store 榜單）。《人生切割術》與《外放特務組》已收錄至推薦片庫，可直接點擊開啟深挖卡片。',
-        sources: [
-          { label: 'FlixPatrol Taiwan (2026-12-25)', url: 'https://flixpatrol.com/top10/streaming/taiwan/2026-12-25/' },
-          { label: 'Apple TV 台灣《12 12 12》', url: 'https://tv.apple.com/tw/show/12-12-12/umc.cmc.2xeasogpeiwbaegczytrdg1uh' },
-          { label: 'Apple TV 台灣《末日地堡》', url: 'https://tv.apple.com/tw/show/%E6%9C%AB%E6%97%A5%E5%9C%B0%E5%A0%A1/umc.cmc.3yksgc857px0k0rqe5zd4jice' }
-        ]
       }
     };
 
@@ -323,6 +217,7 @@
     let curatedPlatform = '全部';
     let chartPlatform = 'Netflix';
     let chartType = 'tv';
+    let platformCharts = null;
     let spoilerRevealed = {};
 
     const PLATFORMS = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+', 'Prime Video'];
@@ -891,63 +786,92 @@
       if (item) openAutoModal(item);
     });
 
-    // ==================== TAB 3: PLATFORM TOP 10 (60) ====================
+    // ==================== TAIWAN CHARTS ====================
     function renderCharts() {
-      const keys = Object.keys(PLATFORM_CHARTS);
+      const keys = ['Netflix', 'Max', 'Disney+', 'Apple TV', 'Prime Video', 'theaters'];
       document.getElementById('chartPlatformPills').innerHTML = keys.map(k => {
         const on = chartPlatform === k;
-        return `<button type="button" data-chp="${esc(k)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700'}">${esc(k)}</button>`;
+        const label = k === 'theaters' ? '院線熱映' : k;
+        return `<button type="button" data-chp="${esc(k)}" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700'}">${esc(label)}</button>`;
       }).join('');
 
-      document.querySelectorAll('.chart-type-btn').forEach(b => {
-        const on = b.dataset.chartType === chartType;
-        b.className = 'chart-type-btn px-3 py-1 rounded-full text-xs font-bold ' +
+      const isTheater = chartPlatform === 'theaters';
+      document.getElementById('chartHeading').textContent = isTheater
+        ? 'TMDB 台灣院線參考'
+        : 'TMDB 台灣各平台熱門排行';
+      document.getElementById('chartSubtitle').textContent = isTheater
+        ? '（部分小眾國片可能延後或未收錄）'
+        : `更新日期：${platformCharts && platformCharts.updated_at || '未知'}`;
+      document.querySelectorAll('.chart-mode-btn').forEach(b => {
+        const theaterMode = b.dataset.chartMode === 'now_playing' || b.dataset.chartMode === 'upcoming';
+        b.classList.toggle('hidden', isTheater !== theaterMode);
+        const on = b.dataset.chartMode === chartType;
+        b.className = `chart-mode-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold ${isTheater !== theaterMode ? 'hidden ' : ''}` +
           (on ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700');
       });
 
-      const group = PLATFORM_CHARTS[chartPlatform];
-      const rows = (group && group[chartType]) ? group[chartType] : [];
-      document.getElementById('chartsList').innerHTML = rows.map((r, idx) => {
-        const tLabel = chartType === 'tv' ? '影集' : '電影';
-        const matchAuto = findAutoMatchByTitle(r.twTitle, r.originalTitle);
-        const hasFull = !!matchAuto;
-        const uid = matchAuto ? matchAuto.uid : 'chart_' + chartPlatform + '_' + chartType + '_' + r.rank;
-        const n = getNote(uid);
-        const statusBadge = n.status ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">${esc(n.status)}</span>` : '';
-        const starBadge = n.rating >= 4 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">推 ${n.rating}★</span>` : (n.rating >= 1 && n.rating <= 2 ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">不推 ${n.rating}★</span>` : (n.rating === 3 ? `<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px]">普通 3★</span>` : ''));
+      const tables = isTheater
+        ? platformCharts && platformCharts.theaters
+        : platformCharts && platformCharts[chartPlatform];
+      const rows = tables && Array.isArray(tables[chartType]) ? tables[chartType] : [];
+      const validRows = rows.map(row => ({ row, item: autoItems.find(item => item.uid === row.uid) }))
+        .filter(entry => entry.item);
+      document.getElementById('chartsList').innerHTML = validRows.length ? validRows.map(({ row, item }) => {
+        const n = getNote(item.uid);
+        const releaseDate = row.release_date || item.release_date || '';
         return `
-          <article data-open-chart="${idx}" class="cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl p-3 flex items-start gap-3 transition">
-            <div class="w-8 h-8 rounded-lg bg-slate-800 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">${esc(r.rank)}</div>
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-white leading-snug">${esc(r.twTitle)}</h3>
-                  <p class="text-[11px] text-slate-400 italic truncate">${esc(r.originalTitle || '')} · ${esc(r.genre || '')}</p>
-                </div>
-                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${hasFull ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${hasFull ? '看詳情 →' : '開卡片 →'}</span>
-              </div>
-              <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">${esc(r.hook || '')}</p>
-              <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px]">
-                ${statusBadge}${starBadge}
-                <span class="text-slate-500">點卡片看評分／預告／勸退點</span>
-              </div>
+          <article data-open-chart="${esc(item.uid)}" class="cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl p-2.5 flex items-center gap-3 transition">
+            <div class="w-8 h-8 rounded-lg bg-slate-800 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">${esc(row.rank)}</div>
+            <div class="w-14 h-20 rounded-lg bg-slate-900 overflow-hidden shrink-0">
+              ${item.poster_url ? `<img src="${esc(item.poster_url)}" alt="${esc(item.tw_title)}" loading="lazy" class="h-full w-full object-cover" />` : '<div class="h-full flex items-center justify-center text-[9px] text-slate-500">無海報</div>'}
             </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${esc(item.tw_title)}</h3>
+              <p class="text-[11px] text-slate-400">★ <span class="text-amber-400 font-bold">${item.rating || '—'}</span> · ${esc(item.year || '年份待確認')} · ${esc(item.length_label || '片長待確認')}</p>
+              ${isTheater ? `<p class="text-[11px] text-sky-300">${chartType === 'now_playing' ? '熱映中' : `上映日：${esc(releaseDate || '待確認')}`}</p>` : ''}
+              <p class="text-[10px] text-slate-500">${n.status ? `${esc(n.status)} · ` : ''}${n.rating ? `${n.rating}★ · ` : ''}點擊查看完整詳情</p>
+            </div>
+            <span class="text-xs text-amber-300 shrink-0">詳情 →</span>
           </article>
         `;
-      }).join('');
+      }).join('') : `<div class="col-span-full rounded-2xl border border-slate-800 bg-[#0F172A] p-5 text-center text-xs text-slate-400">${platformCharts ? '目前沒有可顯示的榜單資料' : '榜單載入失敗或尚未更新'}</div>`;
+
+      const theaterLinks = document.getElementById('theaterLinks');
+      theaterLinks.classList.toggle('hidden', !isTheater);
+      if (isTheater) {
+        const firstItem = validRows[0] && validRows[0].item;
+        const searchUrl = firstItem
+          ? `https://www.google.com/search?q=${encodeURIComponent(firstItem.tw_title || firstItem.original_title)}+電影時刻表`
+          : 'https://www.google.com/search?q=電影時刻表';
+        theaterLinks.querySelector('div').innerHTML = [
+          ['搜附近場次 ↗', searchUrl],
+          ['威秀影城 ↗', 'https://www.vscinemas.com.tw'],
+          ['秀泰影城 ↗', 'https://www.showtimes.com.tw'],
+          ['國賓影城 ↗', 'https://www.ambassador.com.tw'],
+          ['新光影城 ↗', 'https://www.skcinemas.com'],
+          ['開眼電影網 ↗', 'https://www.atmovies.com.tw'],
+        ].map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">${esc(label)}</a>`).join('');
+      }
     }
 
     document.getElementById('chartPlatformPills').addEventListener('click', e => {
       const b = e.target.closest('[data-chp]');
       if (!b) return;
       chartPlatform = b.dataset.chp;
+      chartType = chartPlatform === 'theaters' ? 'now_playing' : 'tv';
       renderCharts();
     });
-    document.querySelectorAll('.chart-type-btn').forEach(b => {
+    document.querySelectorAll('.chart-mode-btn').forEach(b => {
       b.addEventListener('click', () => {
-        chartType = b.dataset.chartType;
+        chartType = b.dataset.chartMode;
         renderCharts();
       });
+    });
+    document.getElementById('chartsList').addEventListener('click', e => {
+      const card = e.target.closest('[data-open-chart]');
+      if (!card) return;
+      const item = autoItems.find(entry => entry.uid === card.dataset.openChart);
+      if (item) openAutoModal(item);
     });
     function findAutoMatchByTitle(twTitle, originalTitle) {
       const tw = (twTitle || '').trim().toLowerCase().replace(/[（(].*?[）)]/g, '').trim();
@@ -1029,15 +953,6 @@
         renderCharts();
       });
     }
-
-    document.getElementById('chartsList').addEventListener('click', e => {
-      const card = e.target.closest('[data-open-chart]');
-      if (!card) return;
-      const group = PLATFORM_CHARTS[chartPlatform];
-      const rows = (group && group[chartType]) ? group[chartType] : [];
-      const row = rows[parseInt(card.dataset.openChart, 10)];
-      if (row) openChartModal(row);
-    });
 
     document.getElementById('btnCopyTasteList').addEventListener('click', runAiDeepRecommendation);
 
@@ -1142,6 +1057,19 @@
       const rtHref = `https://www.rottentomatoes.com/search?search=${searchQ}`;
       const doubanHref = `https://search.douban.com/movie/subject_search?search_text=${encodeURIComponent(it.tw_title)}`;
       const trailerHref = it.trailer_url ? it.trailer_url : `https://www.youtube.com/results?search_query=${encodeURIComponent((it.tw_title || '') + ' 預告片')}`;
+      const theaterBookingHtml = (it.in_theaters || it.is_theater_upcoming) ? `
+        <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2">
+          <h3 class="text-xs font-black text-sky-200">查時刻表／訂票${it.in_theaters ? '・熱映中' : '・即將上映'}</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <a href="https://www.google.com/search?q=${encodeURIComponent(title)}+電影時刻表" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-500/40">搜附近場次 ↗</a>
+            <a href="https://www.vscinemas.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">威秀影城 ↗</a>
+            <a href="https://www.showtimes.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">秀泰影城 ↗</a>
+            <a href="https://www.ambassador.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">國賓影城 ↗</a>
+            <a href="https://www.skcinemas.com" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">新光影城 ↗</a>
+            <a href="https://www.atmovies.com.tw" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">開眼電影網 ↗</a>
+          </div>
+        </div>
+      ` : '';
 
       const curatedBlock = `        ${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length))) ? `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2.5">
@@ -1222,6 +1150,7 @@
           <a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">TMDB ↗</a>
         </div>
 
+        ${theaterBookingHtml}
         <p class="text-xs text-slate-200 leading-relaxed">${esc(it.overview || '暫無中文簡介（待確認）')}</p>
 
         ${trackingBarHtml(it.uid, n)}
@@ -1809,16 +1738,21 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         autoItems = Array.isArray(data.items) ? data.items : [];
+        platformCharts = data.platform_charts && typeof data.platform_charts === 'object' && !Array.isArray(data.platform_charts)
+          ? data.platform_charts
+          : null;
         const aiCnt = typeof data.ai_enriched_count === 'number' ? data.ai_enriched_count : autoItems.filter(x => x.ai_insight && ((x.ai_insight.cons && x.ai_insight.cons.length) || (x.ai_insight.trivia && x.ai_insight.trivia.length))).length;
         document.getElementById('updatedMeta').textContent =
           `最後更新：${data.updated_at || '未知'}｜共 ${autoItems.length} 部（AI 已補 ${aiCnt} 部）`;
         renderAutoGrid();
+        renderCharts();
       } catch (err) {
-        document.getElementById('updatedMeta').textContent = '自動片庫讀取失敗（可先切換看推薦深挖與三平台 Top 10）';
+        document.getElementById('updatedMeta').textContent = '自動片庫與 TMDB 榜單讀取失敗';
         const msg = document.getElementById('autoStatusMsg');
         msg.classList.remove('hidden');
         msg.innerHTML = '無法讀取 <code>data/watchlist.json</code>（' + esc(err.message) + '）。若剛上傳檔案，請先確認 GitHub Actions 的 <b>Auto Update Watchlist</b> 已執行成功，並重新整理頁面。';
         renderAutoGrid();
+        renderCharts();
       }
     }
 
