@@ -44,6 +44,21 @@ TW_TZ = timezone(timedelta(hours=8))
 TARGET_PROVIDER_KEYWORDS = ("netflix", "apple tv", "max", "disney", "amazon prime", "prime video")
 NATIVE_PROVIDER_KEYWORDS = ("friday", "hami", "myvideo", "catchplay", "line tv")
 PLATFORM_NAMES = ("Netflix", "Max", "Disney+", "Apple TV", "Prime Video")
+GENRE_TRADITIONAL_MAP = {
+    "剧情": "劇情",
+    "动作冒险": "動作冒險",
+    "悬疑": "懸疑",
+    "科幻": "科幻",
+    "喜剧": "喜劇",
+    "犯罪": "犯罪",
+    "动画": "動畫",
+    "爱情": "愛情",
+    "惊悚": "驚悚",
+    "纪录": "紀錄",
+    "奇幻": "奇幻",
+    "恐怖": "恐怖",
+    "历史": "歷史",
+}
 _PERSON_CACHE: dict[int, list[dict]] = {}
 
 
@@ -244,7 +259,39 @@ def search_tmdb_id(api_key: str, media_type: str, title: str) -> int | None:
             {"query": title, "include_adult": "false", "page": 1},
         )
         rows = data.get("results") or []
-        return int(rows[0]["id"]) if rows and rows[0].get("id") else None
+        today = datetime.now(TW_TZ).date()
+        normalized_title = re.sub(r"[\W_]+", "", title.casefold())
+        candidates = []
+        for row in rows:
+            tmdb_title = row.get("title") or row.get("name") or ""
+            original_title = row.get("original_title") or row.get("original_name") or ""
+            exact_title = any(
+                re.sub(r"[\W_]+", "", candidate.casefold()) == normalized_title
+                for candidate in (tmdb_title, original_title)
+                if candidate
+            )
+            date_str = row.get("release_date") or row.get("first_air_date") or ""
+            try:
+                release_year = int(date_str[:4])
+            except (TypeError, ValueError):
+                release_year = 0
+            popularity = float(row.get("popularity") or 0)
+            vote_count = int(row.get("vote_count") or 0)
+            # TMDB search has no update timestamp; popularity is its recent-activity signal.
+            recently_active = popularity >= 5
+            if release_year and release_year < 2000 and not recently_active:
+                continue
+            recent = release_year >= today.year - 5 if release_year else False
+            if row.get("id"):
+                score = (
+                    int(exact_title),
+                    int(recent),
+                    int(bool(row.get("poster_path"))),
+                    popularity,
+                    vote_count,
+                )
+                candidates.append((score, int(row["id"])))
+        return max(candidates, default=((), None), key=lambda candidate: candidate[0])[1]
     except Exception as exc:
         print(f"[WARN] TMDB {media_type} search failed for {title!r}; keeping source entry: {exc}")
         return None
@@ -457,7 +504,11 @@ def normalize_detail(api_key: str, media_type: str, raw: dict) -> dict:
         "length_label": length_label,
         "runtime_minutes": runtime_minutes,
         "episodes": episodes,
-        "genres": [g["name"] for g in raw.get("genres", []) if g.get("name")][:3],
+        "genres": [
+            GENRE_TRADITIONAL_MAP.get(g["name"], g["name"])
+            for g in raw.get("genres", [])
+            if g.get("name")
+        ][:3],
         "rating": round(float(raw.get("vote_average") or 0), 1),
         "vote_count": int(raw.get("vote_count") or 0),
         "popularity": round(float(raw.get("popularity") or 0), 1),
