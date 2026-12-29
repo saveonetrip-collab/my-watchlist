@@ -15,6 +15,8 @@
     .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .quick-action { min-width: 0; background: #172033; color: #cbd5e1; border: 1px solid #334155; }
+    .quick-action[aria-pressed="true"] { background: #fbbf24; color: #111827; border-color: #fbbf24; }
   </style>
 </head>
 <body class="min-h-screen pb-14">
@@ -26,16 +28,18 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-[#080E1A]/95 backdrop-blur border-b border-slate-800">
-    <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-2.5 space-y-2.5">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-2.5 pb-2">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">觀影戰情室</h1>
-          <p id="updatedMeta" class="text-[11px] sm:text-xs text-slate-400 leading-snug">正在讀取最新自動片庫…</p>
+          <h1 class="text-base sm:text-lg font-black tracking-tight text-white">觀影戰情室</h1>
+          <p id="updatedMeta" class="text-[10px] sm:text-xs text-slate-400 leading-snug">正在讀取最新自動片庫…</p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btnAiKey" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/40 hover:bg-fuchsia-500/30 transition">🔑 AI Key</button>
-          <button type="button" id="btnExpandPrompt" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-500/30 transition">擴充</button>
-          <button type="button" id="btnBackup" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">匯出／匯入我的紀錄</button>
+        <div class="relative shrink-0">
+          <button type="button" id="btnMoreMenu" aria-label="更多選項" aria-expanded="false" aria-controls="headerMenu" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-lg font-black hover:bg-slate-700">⋯</button>
+          <div id="headerMenu" class="hidden absolute right-0 top-11 z-40 w-52 rounded-xl bg-[#0F172A] border border-slate-700 p-1.5 shadow-xl">
+            <button type="button" id="btnAiKey" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">AI 已連線</button>
+            <button type="button" id="btnExpandPrompt" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">擴充片單</button>
+            <button type="button" id="btnBackup" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">匯出／匯入我的紀錄</button>
         </div>
       </div>
 
@@ -44,35 +48,40 @@
 
   <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
     <section id="tab-auto" class="space-y-3">
-      <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-3 space-y-2.5">
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="autoSearch" type="search" placeholder="搜尋片名、原文、導演、演員、類型或簡介…" class="flex-1 bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-          <select id="autoSort" class="bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+      <div class="bg-[#0F172A] border border-slate-800 rounded-2xl p-2.5 space-y-2">
+        <input id="autoSearch" type="search" placeholder="搜尋片名、原文、導演、演員、類型或簡介…" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" id="btnSnackFilter" aria-pressed="false" class="quick-action px-1 py-2 rounded-xl text-[11px] sm:text-xs font-bold">配飯短片</button>
+          <button type="button" id="btnTheaterFilter" aria-pressed="false" class="quick-action px-1 py-2 rounded-xl text-[11px] sm:text-xs font-bold">熱映中</button>
+          <button type="button" id="btnTonightPick" class="quick-action px-1 py-2 rounded-xl text-[11px] sm:text-xs font-bold">幫我挑</button>
+          <button type="button" id="btnToggleFilters" aria-expanded="false" aria-controls="advancedFilters" class="quick-action px-1 py-2 rounded-xl text-[11px] sm:text-xs font-bold">篩選 ▾</button>
+        </div>
+        <div class="flex items-center justify-between gap-2 px-1">
+          <span id="activeFilterCount" class="text-[10px] text-slate-500"></span>
+          <button type="button" id="btnClearTag" class="hidden shrink-0 text-[10px] font-bold text-amber-300 hover:text-amber-200">清除</button>
+        </div>
+        <div id="advancedFilters" class="hidden border-t border-slate-800 pt-2.5 space-y-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-bold text-slate-500 shrink-0">平台</span>
+            <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+          </div>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-bold text-slate-500 shrink-0">分類</span>
+            <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+          </div>
+          <select id="autoSort" aria-label="排序" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400">
             <option value="popularity">熱門度優先</option>
             <option value="rating">TMDB 評分優先</option>
             <option value="year">年份最新</option>
             <option value="length">精煉片長優先</option>
           </select>
-        </div>
-
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-[10px] font-bold text-slate-500 shrink-0">平台</span>
-          <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
-        </div>
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-[10px] font-bold text-slate-500 shrink-0">分類</span>
-          <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" id="btnAiDeepRec" class="px-3 py-2 rounded-xl text-xs font-black bg-fuchsia-500 text-slate-950 shadow-lg shadow-fuchsia-500/15 hover:bg-fuchsia-400 transition">AI 深度推薦</button>
-          <button type="button" id="btnQuickSurprise" class="px-3 py-2 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15 hover:bg-amber-300 transition">✨ 大吃一驚</button>
-          <button type="button" id="btnTonightPick" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:border-amber-400 transition">🎲 今晚幫我決定</button>
-        </div>
-
-        <!-- Active cross-filter tag -->
-        <div id="activeTagBar" class="hidden items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 text-xs text-amber-200">
-          <span id="activeTagText"></span>
-          <button type="button" id="btnClearTag" class="font-bold text-amber-300 hover:underline shrink-0">清除篩選</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnAiDeepRec" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:border-amber-400 transition">AI 深度推薦</button>
+            <button type="button" id="btnQuickSurprise" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:border-amber-400 transition">大吃一驚</button>
+          </div>
+          <div id="activeTagBar" class="hidden items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 text-xs text-amber-200">
+            <span id="activeTagText"></span>
+          </div>
         </div>
       </div>
 
@@ -201,7 +210,7 @@
     }
 
     let autoItems = [];
-    let autoFilter = { q: '', sort: 'popularity', platform: '全部', pill: '全部', tag: '' };
+    let autoFilter = { q: '', sort: 'popularity', platform: '全部', pill: '全部', tag: '', quick: '' };
     let curatedPlatform = '全部';
     let chartPlatform = 'Netflix';
     let chartType = 'tv';
@@ -289,34 +298,50 @@
     function renderAutoFilters() {
       document.getElementById('platformPills').innerHTML = PLATFORMS.map(p => {
         const on = autoFilter.platform === p;
-        return `<button type="button" data-plat="${esc(p)}" class="px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-[#080E1A] text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(p)}</button>`;
+        return `<button type="button" data-plat="${esc(p)}" class="px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition ${on ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'}">${esc(p)}</button>`;
       }).join('');
 
       document.getElementById('filterPills').innerHTML = FILTER_PILLS.map(p => {
         const on = autoFilter.pill === p;
-        return `<button type="button" data-pill="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${on ? 'bg-sky-500 text-slate-950 border-sky-500' : 'bg-[#080E1A] text-slate-400 border-slate-700 hover:text-slate-200'}">${esc(p)}</button>`;
+        return `<button type="button" data-pill="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${on ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}">${esc(p)}</button>`;
       }).join('');
 
+      document.getElementById('btnSnackFilter').setAttribute('aria-pressed', autoFilter.quick === 'snack' ? 'true' : 'false');
+      document.getElementById('btnTheaterFilter').setAttribute('aria-pressed', autoFilter.quick === 'theater' ? 'true' : 'false');
       const tagBar = document.getElementById('activeTagBar');
-      const hasActiveFilter = autoFilter.platform !== '全部' || autoFilter.pill !== '全部' ||
-        !!autoFilter.tag || !!autoFilter.q.trim();
+      const activeFilters = [
+        autoFilter.platform !== '全部',
+        autoFilter.pill !== '全部',
+        !!autoFilter.quick,
+        !!autoFilter.tag,
+        !!autoFilter.q.trim(),
+        autoFilter.sort !== 'popularity'
+      ];
+      const activeCount = activeFilters.filter(Boolean).length;
+      const hasActiveFilter = activeCount > 0;
+      const filtersExpanded = !document.getElementById('advancedFilters').classList.contains('hidden');
+      document.getElementById('btnToggleFilters').textContent = `篩選${activeCount ? ` (${activeCount})` : ''} ${filtersExpanded ? '▴' : '▾'}`;
+      document.getElementById('btnClearTag').classList.toggle('hidden', !hasActiveFilter);
+      document.getElementById('activeFilterCount').textContent = hasActiveFilter ? '目前有篩選條件' : '';
       if (hasActiveFilter) {
         tagBar.classList.remove('hidden');
         tagBar.classList.add('flex');
-        const activeFilters = [
+        const labels = [
           autoFilter.platform !== '全部' ? autoFilter.platform : '',
           autoFilter.pill !== '全部' ? autoFilter.pill : '',
+          autoFilter.quick === 'snack' ? '配飯短片' : (autoFilter.quick === 'theater' ? '熱映電影' : ''),
           autoFilter.tag ? `跨篩選：${autoFilter.tag}` : '',
-          autoFilter.q.trim() ? `搜尋：${autoFilter.q.trim()}` : ''
+          autoFilter.q.trim() ? `搜尋：${autoFilter.q.trim()}` : '',
+          autoFilter.sort !== 'popularity' ? '自訂排序' : ''
         ].filter(Boolean);
-        document.getElementById('activeTagText').textContent = activeFilters.join(' · ');
-        document.getElementById('btnClearTag').textContent = '清除全部篩選';
+        document.getElementById('activeTagText').textContent = labels.join(' · ');
       } else {
         tagBar.classList.add('hidden');
         tagBar.classList.remove('flex');
       }
       const theaterLinks = document.getElementById('theaterFilterLinks');
-      if (theaterLinks) theaterLinks.classList.toggle('hidden', !['熱映中', '即將上映'].includes(autoFilter.pill));
+      if (theaterLinks) theaterLinks.classList.toggle('hidden',
+        autoFilter.quick !== 'theater' && !['熱映中', '即將上映'].includes(autoFilter.pill));
     }
 
     // 部署 Cloudflare Worker 後，把你的 *.workers.dev 網址填在下方引號內，全家人就免貼 Key！
@@ -362,7 +387,7 @@
       autoItems.concat(Array.from(remoteItemCache.values())).forEach(item => itemsByUid.set(item.uid, item));
       const aiCount = Array.from(itemsByUid.values()).filter(item => hasValidAiInsight(item.ai_insight)).length;
       document.getElementById('updatedMeta').textContent =
-        `最後更新：${catalogUpdatedAt}｜共 ${autoItems.length} 部（AI 已補 ${aiCount} 部）`;
+        `共 ${autoItems.length} 部｜AI 已補 ${aiCount} 部`;
     }
 
     function refreshAutoItem(item) {
@@ -933,6 +958,16 @@
         if (!matchesPlatform(allProviders, autoFilter.platform)) return false;
 
         const n = getNote(it.uid);
+        if (autoFilter.quick === 'theater' &&
+            (it.media_type !== 'movie' || it.theater_status !== 'now_playing')) return false;
+        if (autoFilter.quick === 'snack') {
+          const hasTaiwanStreaming = Array.isArray(it.tw_flatrate) && it.tw_flatrate.length > 0;
+          const compact = it.media_type === 'movie'
+            ? Number(it.runtime_minutes) > 0 && Number(it.runtime_minutes) <= 100
+            : it.media_type === 'tv' && Number(it.episodes) > 0 && Number(it.episodes) <= 12;
+          const year = parseInt(it.year, 10) || 0;
+          if (!hasTaiwanStreaming || !compact || year < new Date().getFullYear() - 11) return false;
+        }
         if (autoFilter.pill === '熱映中' && it.theater_status !== 'now_playing') return false;
         if (autoFilter.pill === '即將上映' && it.theater_status !== 'upcoming') return false;
         if (autoFilter.pill === 'Netflix 週榜' && !(Array.isArray(it.tags) && it.tags.includes('Netflix 台灣週榜'))) return false;
@@ -1053,14 +1088,14 @@
         ? 'px-1.5 py-1 rounded bg-slate-800 text-[9px] font-bold text-slate-200 border border-slate-700'
         : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700';
       return [
-        ['Google 時刻表 ↗', searchUrl],
+        ['台中時刻表 ↗', searchUrl],
         ...THEATER_SITES.map(([label, url]) => [`${label} ↗`, url])
       ].map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="${style}">${esc(label)}</a>`).join('');
     }
 
     function renderTheaterFilterLinks(items) {
       const panel = document.getElementById('theaterFilterLinks');
-      if (!panel || !['熱映中', '即將上映'].includes(autoFilter.pill)) return;
+      if (!panel || (autoFilter.quick !== 'theater' && !['熱映中', '即將上映'].includes(autoFilter.pill))) return;
       const title = (items.find(item => item.media_type === 'movie') || {}).tw_title || '';
       panel.querySelector('div').innerHTML = theaterLinkButtons(title, false);
     }
@@ -1183,21 +1218,55 @@
     document.getElementById('autoSearch').addEventListener('input', e => {
       autoFilter.q = e.target.value;
       scheduleTmdbSearch(e.target.value);
+      renderAutoFilters();
       renderAutoGrid();
     });
     document.getElementById('autoSort').addEventListener('change', e => {
       autoFilter.sort = e.target.value;
+      renderAutoFilters();
       renderAutoGrid();
     });
     document.getElementById('btnClearTag').addEventListener('click', () => {
       autoFilter.platform = '全部';
       autoFilter.pill = '全部';
       autoFilter.tag = '';
+      autoFilter.quick = '';
       autoFilter.q = '';
+      autoFilter.sort = 'popularity';
       document.getElementById('autoSearch').value = '';
+      document.getElementById('autoSort').value = 'popularity';
       scheduleTmdbSearch(autoFilter.q);
       renderAutoFilters();
       renderAutoGrid();
+    });
+    document.getElementById('btnSnackFilter').addEventListener('click', () => {
+      autoFilter.quick = autoFilter.quick === 'snack' ? '' : 'snack';
+      autoFilter.pill = '全部';
+      renderAutoFilters();
+      renderAutoGrid();
+    });
+    document.getElementById('btnTheaterFilter').addEventListener('click', () => {
+      autoFilter.quick = autoFilter.quick === 'theater' ? '' : 'theater';
+      autoFilter.pill = '全部';
+      renderAutoFilters();
+      renderAutoGrid();
+    });
+    document.getElementById('btnToggleFilters').addEventListener('click', e => {
+      const panel = document.getElementById('advancedFilters');
+      panel.classList.toggle('hidden');
+      const expanded = !panel.classList.contains('hidden');
+      e.currentTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      renderAutoFilters();
+    });
+    document.getElementById('btnMoreMenu').addEventListener('click', e => {
+      const menu = document.getElementById('headerMenu');
+      const expanded = menu.classList.toggle('hidden') === false;
+      e.currentTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+    document.addEventListener('click', e => {
+      if (e.target.closest('#headerMenu, #btnMoreMenu')) return;
+      document.getElementById('headerMenu').classList.add('hidden');
+      document.getElementById('btnMoreMenu').setAttribute('aria-expanded', 'false');
     });
     document.getElementById('autoGrid').addEventListener('click', e => {
       if (e.target.closest('a')) return;
@@ -1498,13 +1567,15 @@
 
       const highlightValue = it.ai_insight && it.ai_insight.highlight;
       const highlightText = aiHighlightText(highlightValue);
-      const aiInsightBlock = (it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length) || highlightText)) ? `
+      const hasAiInsight = hasValidAiInsight(it.ai_insight);
+      const aiInsightBlock = `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-xs font-black text-sky-200">AI 自動整理：勸退點＆冷知識</h4>
-              <p class="text-[10px] text-slate-400">更新於 ${esc(it.ai_insight.updated_at || '')}｜非即時 PTT/Threads 爬蟲，評分請以上方 IMDb／TMDB 為準。</p>
+              <h4 class="text-xs font-black text-sky-200">${hasAiInsight ? 'AI 核心亮點／勸退點＆冷知識' : 'AI 核心亮點／勸退點'}</h4>
+              ${hasAiInsight ? `<p class="text-[10px] text-slate-400">更新於 ${esc(it.ai_insight.updated_at || '')}｜非即時 PTT/Threads 爬蟲，評分請以上方 IMDb／TMDB 為準。</p>` : ''}
             </div>
+            ${hasAiInsight ? '' : `<button type="button" id="btnGenerateInsight" ${insightRequests.has(it.uid) ? 'disabled' : ''} class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-amber-400 text-slate-950 hover:bg-amber-300 ${insightRequests.has(it.uid) ? 'opacity-70 cursor-wait' : ''}">${insightRequests.has(it.uid) ? '處理中…' : 'AI 立即補齊（全家同步）'}</button>`}
           </div>
           ${highlightText ? `
             <div class="rounded-lg bg-emerald-400/10 border border-emerald-300/40 px-3 py-2.5">
@@ -1512,7 +1583,7 @@
               <p class="mt-1 text-xs leading-relaxed text-slate-100">${esc(highlightText)}</p>
             </div>
           ` : ''}
-          ${(it.ai_insight.cons && it.ai_insight.cons.length) ? `
+          ${(it.ai_insight && it.ai_insight.cons && it.ai_insight.cons.length) ? `
             <div class="space-y-1">
               <p class="text-[11px] font-bold text-rose-300">誠實勸退點</p>
               <ul class="list-disc pl-4 space-y-1 text-xs text-slate-200 leading-relaxed">
@@ -1520,7 +1591,7 @@
               </ul>
             </div>
           ` : ''}
-          ${(it.ai_insight.trivia && it.ai_insight.trivia.length) ? `
+          ${(it.ai_insight && it.ai_insight.trivia && it.ai_insight.trivia.length) ? `
             <div class="space-y-1.5">
               <p class="text-[11px] font-bold text-sky-300">幕後冷知識</p>
               ${it.ai_insight.trivia.map((t, idx) => {
@@ -1534,16 +1605,17 @@
             </div>
           ` : ''}
         </div>
-        ` : '';
+      `;
       const threadsFallbackBlock = `
-        <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3 space-y-2.5">
+        <details class="rounded-xl bg-indigo-500/10 border border-indigo-500/35">
+          <summary class="min-h-11 px-3 py-2 cursor-pointer text-xs font-bold text-indigo-200">進階備案（Threads 風評／複製指令問 Muse／貼上補充）</summary>
+          <div class="p-3 pt-0 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="text-xs font-black text-indigo-200">${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length) || highlightText)) ? '想交叉查證 Threads 真實風評？' : (it.ai_insight && it.ai_insight.status === '待確認' ? '勸退點＆冷知識（AI 標記待確認）' : '勸退點＆冷知識（尚未自動補齊）')}</h4>
               <p class="text-[10px] text-slate-400">一鍵複製指令問 Muse／Gemini，回來貼上即可永久保存在這張卡片裡。</p>
             </div>
             <div class="flex items-center gap-1.5">
-              ${hasValidAiInsight(it.ai_insight) ? '' : `<button type="button" id="btnGenerateInsight" ${insightRequests.has(it.uid) ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-amber-400 text-slate-950 hover:bg-amber-300 shadow shadow-amber-500/20 ${insightRequests.has(it.uid) ? 'opacity-70 cursor-wait' : ''}">${insightRequests.has(it.uid) ? '處理中…' : 'AI 立即補齊（全家同步）'}</button>`}
               <button type="button" id="btnCopyMuseAuto" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500 text-white hover:bg-indigo-400">複製指令問 Muse</button>
               <button type="button" id="btnToggleCustomEdit" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">${n.customInfo ? '編輯補充' : '貼上補充'}</button>
             </div>
@@ -1555,43 +1627,54 @@
               <button type="button" id="btnSaveCustomInfo" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400">儲存到這部片</button>
             </div>
           </div>
-        </div>
+          </div>
+        </details>
       `;
 
+      const platformSummary = it.theater_status === 'now_playing'
+        ? `熱映中${it.theater_screens ? ` · ${it.theater_screens}廳` : ''}`
+        : (it.tw_flatrate || []).length
+          ? `台灣串流：${it.tw_flatrate.join('、')}`
+          : (it.tw_rent || []).length
+            ? `台灣租借：${it.tw_rent.join('、')}`
+            : '台灣平台待確認';
+      const lineRecommendation = String(
+        highlightText ||
+        (it.ai_insight && it.ai_insight.cons && it.ai_insight.cons[0]) ||
+        (recContext && (recContext.rec.why || recContext.rec.con)) ||
+        (n.customInfo || '').split(/\r?\n/)[0] ||
+        (it.overview || '值得先看詳情再決定。')
+      ).replace(/\s+/g, ' ').slice(0, 160);
+      const pageUrl = `${location.origin}${location.pathname}`;
+      const lineText = `${title}${it.year ? `（${it.year}）` : ''}\n${platformSummary}\n${lineRecommendation}\n${pageUrl}`;
+
       const html = `
-        ${aiRecHeaderHtml}
         <div class="flex gap-3 sm:gap-4 pr-6">
           <div class="w-24 sm:w-28 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-slate-900 border border-slate-700">
             ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>`}
           </div>
           <div class="min-w-0 flex-1 space-y-1.5">
+            <h3 class="text-sm font-black text-white">${esc(title)}${it.year ? ` <span class="text-xs font-medium text-slate-400">(${esc(it.year)})</span>` : ''}</h3>
             ${it.original_title && it.original_title !== it.tw_title ? `<p class="text-xs text-slate-400 italic">${esc(it.original_title)}</p>` : ''}
-            <p class="text-xs text-slate-300">★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.year)} · ${esc(it.length_label || '')}</p>
+            <p class="text-xs text-slate-300">${esc(it.type_label || '')} · ★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.length_label || '')}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">${getSourceBadges(it).join('')}</div>
             <div class="flex flex-wrap gap-1 pt-0.5">
               ${(it.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(displayGenre(g))}</span>`).join('')}
-              ${(it.tw_flatrate || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-bold hover:border-emerald-300">訂閱・${esc(p)} ↗</a>`).join('')}
+              ${(it.tw_flatrate || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-amber-400/15 text-amber-200 border border-amber-300/40 text-[10px] font-bold hover:border-amber-300">訂閱・${esc(p)} ↗</a>`).join('')}
               ${(it.tw_rent || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[10px] hover:border-sky-300">租借・${esc(p)} ↗</a>`).join('')}
               ${(!(it.tw_flatrate || []).length && !(it.tw_rent || []).length) ? `<a href="https://www.google.com/search?q=${encodeURIComponent(`${title} 線上看 台灣`)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-500/35 text-[10px] font-bold hover:border-sky-300">搜台灣哪裡看 ↗</a>` : ''}
             </div>
           </div>
         </div>
 
-        <!-- 1-tap direct links -->
-        <div class="flex flex-wrap gap-1.5">
-          <a href="${esc(imdbHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30">${it.imdb_url ? 'IMDb 直達 ↗' : 'IMDb 搜尋 ↗'}</a>
-          <a href="${esc(rtHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30">爛番茄 ↗</a>
-          <a href="${esc(doubanHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">豆瓣 ↗</a>
-          <a href="${esc(trailerHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-500/40 hover:bg-red-500/30">預告片 ▶</a>
-          ${it.tmdb_url ? `<a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700">TMDB ↗</a>` : ''}
-        </div>
-
         ${theaterBookingHtml}
         <p class="text-xs text-slate-200 leading-relaxed">${esc(it.overview || '暫無中文簡介（待確認）')}</p>
 
-        ${trackingBarHtml(it.uid, n)}
+        ${aiRecHeaderHtml}
         ${aiInsightBlock}
+        <button type="button" id="btnCopyLine" class="self-start px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-100 border border-slate-600 hover:border-amber-400">複製丟 LINE</button>
 
+        ${trackingBarHtml(it.uid, n)}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="rounded-xl bg-[#080E1A] border border-slate-800 p-3 space-y-1.5">
             <p class="font-bold text-slate-200">導演／主創（點擊跨片篩選）</p>
@@ -1619,6 +1702,13 @@
               </div>
             ` : ''}
           </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <a href="${esc(imdbHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">${it.imdb_url ? 'IMDb 直達 ↗' : 'IMDb 搜尋 ↗'}</a>
+          <a href="${esc(rtHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">爛番茄 ↗</a>
+          <a href="${esc(doubanHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">豆瓣 ↗</a>
+          <a href="${esc(trailerHref)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">預告片 ▶</a>
+          ${it.tmdb_url ? `<a href="${esc(it.tmdb_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">TMDB ↗</a>` : ''}
         </div>
         ${threadsFallbackBlock}
       `;
@@ -1661,7 +1751,9 @@
       });
 
       const copyBtn = document.getElementById('btnCopyMuseAuto');
+      const lineBtn = document.getElementById('btnCopyLine');
       const generateInsightBtn = document.getElementById('btnGenerateInsight');
+      if (lineBtn) lineBtn.addEventListener('click', () => copyText(lineText, '已複製推薦文字，可貼到 LINE'));
       if (generateInsightBtn) {
         generateInsightBtn.addEventListener('click', () => requestAiInsight(it, generateInsightBtn, recContext));
       }
@@ -2273,7 +2365,10 @@
     }
 
     const aiBtn = document.getElementById('btnAiKey');
-    if (AI_PROXY_URL && AI_PROXY_URL.trim()) { aiBtn.textContent = 'AI 已連線'; aiBtn.className = 'px-2 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'; }
+    if (AI_PROXY_URL && AI_PROXY_URL.trim()) {
+      aiBtn.textContent = 'AI 已連線';
+      aiBtn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-emerald-300 hover:bg-slate-800';
+    }
     aiBtn.addEventListener('click', openAiKeyModal);
     const btnDeep = document.getElementById('btnAiDeepRec');
     if (btnDeep) btnDeep.addEventListener('click', () => {
@@ -2289,6 +2384,8 @@
       if (e.key === 'Escape') {
         closeModal();
         document.getElementById('utilModal').classList.add('hidden');
+        document.getElementById('headerMenu').classList.add('hidden');
+        document.getElementById('btnMoreMenu').setAttribute('aria-expanded', 'false');
       }
     });
 
