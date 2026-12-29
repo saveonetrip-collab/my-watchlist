@@ -55,10 +55,14 @@
           </select>
         </div>
 
-        <!-- Platform Pills -->
-        <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-        <!-- Type / Length / Status Pills -->
-        <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[10px] font-bold text-slate-500 shrink-0">平台</span>
+          <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[10px] font-bold text-slate-500 shrink-0">分類</span>
+          <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+        </div>
         <div class="flex flex-wrap items-center gap-2 pt-1">
           <button type="button" id="btnAiDeepRec" class="px-3 py-2 rounded-xl text-xs font-black bg-fuchsia-500 text-slate-950 shadow-lg shadow-fuchsia-500/15 hover:bg-fuchsia-400 transition">AI 深度推薦</button>
           <button type="button" id="btnQuickSurprise" class="px-3 py-2 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15 hover:bg-amber-300 transition">✨ 大吃一驚</button>
@@ -101,7 +105,9 @@
   <!-- Detail Modal -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#0F172A] border border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl">
-      <button type="button" id="btnCloseModal" aria-label="關閉" class="sticky top-2 float-right mr-2 mt-2 z-10 w-11 h-11 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-base font-bold">×</button>
+      <div class="sticky top-0 z-20 flex justify-end h-0 pointer-events-none">
+        <button type="button" id="btnCloseModal" aria-label="關閉" class="pointer-events-auto mr-2 mt-2 w-11 h-11 rounded-full bg-slate-900/95 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-base font-bold">×</button>
+      </div>
       <div id="modalBody" class="p-4 sm:p-5 space-y-4"></div>
     </div>
   </div>
@@ -202,6 +208,20 @@
 
     const PLATFORMS = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+', 'Prime Video'];
     const FILTER_PILLS = ['全部', '熱映中', '即將上映', 'Netflix 週榜', '影集', '電影', '為你推薦', '≤130分／≤10集', '想看', '進行中', '已看完'];
+    const GENRE_TRADITIONAL_MAP = {
+      '剧情': '劇情', '动作冒险': '動作冒險', '悬疑': '懸疑', '科幻': '科幻',
+      '喜剧': '喜劇', '犯罪': '犯罪', '动画': '動畫', '爱情': '愛情',
+      '惊悚': '驚悚', '纪录': '紀錄', '奇幻': '奇幻', '恐怖': '恐怖', '历史': '歷史'
+    };
+
+    function displayGenre(genre) {
+      return GENRE_TRADITIONAL_MAP[genre] || genre;
+    }
+
+    function formatTaiwanDate(value) {
+      const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return match ? `${match[1]}/${match[2]}/${match[3]}` : (value || '待確認');
+    }
 
     function esc(s) {
       return String(s == null ? '' : s)
@@ -269,10 +289,19 @@
       }).join('');
 
       const tagBar = document.getElementById('activeTagBar');
-      if (autoFilter.tag) {
+      const hasActiveFilter = autoFilter.platform !== '全部' || autoFilter.pill !== '全部' ||
+        !!autoFilter.tag || !!autoFilter.q.trim();
+      if (hasActiveFilter) {
         tagBar.classList.remove('hidden');
         tagBar.classList.add('flex');
-        document.getElementById('activeTagText').textContent = '目前跨篩選：' + autoFilter.tag;
+        const activeFilters = [
+          autoFilter.platform !== '全部' ? autoFilter.platform : '',
+          autoFilter.pill !== '全部' ? autoFilter.pill : '',
+          autoFilter.tag ? `跨篩選：${autoFilter.tag}` : '',
+          autoFilter.q.trim() ? `搜尋：${autoFilter.q.trim()}` : ''
+        ].filter(Boolean);
+        document.getElementById('activeTagText').textContent = activeFilters.join(' · ');
+        document.getElementById('btnClearTag').textContent = '清除全部篩選';
       } else {
         tagBar.classList.add('hidden');
         tagBar.classList.remove('flex');
@@ -912,7 +941,7 @@
 
         const blob = [
           it.tw_title, it.original_title, it.overview,
-          (it.genres || []).join(' '),
+          (it.genres || []).map(displayGenre).join(' '),
           (it.directors || []).join(' '),
           (it.cast || []).join(' ')
         ].join(' ').toLowerCase();
@@ -952,14 +981,51 @@
       }
 
       list.sort((a, b) => {
-        if (autoFilter.sort === 'rating') return (b.rating || 0) - (a.rating || 0);
+        if (autoFilter.pill === '即將上映') {
+          const aDate = String(a.tw_release_date || '9999-12-31');
+          const bDate = String(b.tw_release_date || '9999-12-31');
+          return aDate.localeCompare(bDate);
+        }
+        if (autoFilter.pill === 'Netflix 週榜') {
+          return (Number(a.netflix_tw_rank) || 999) - (Number(b.netflix_tw_rank) || 999);
+        }
+        if (autoFilter.sort === 'rating') {
+          const aTrusted = Number(a.vote_count || 0) >= 50;
+          const bTrusted = Number(b.vote_count || 0) >= 50;
+          return Number(bTrusted) - Number(aTrusted) ||
+            (b.rating || 0) - (a.rating || 0) ||
+            (b.vote_count || 0) - (a.vote_count || 0);
+        }
         if (autoFilter.sort === 'year') return (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0);
         if (autoFilter.sort === 'length') {
           const la = a.runtime_minutes > 0 ? a.runtime_minutes : 99999;
           const lb = b.runtime_minutes > 0 ? b.runtime_minutes : 99999;
           return la - lb;
         }
-        return (b.popularity || 0) - (a.popularity || 0);
+        const taiwanPriority = item => {
+          const year = parseInt(item.year, 10) || 0;
+          const hasChineseTitle = /[\u3400-\u9fff]/.test(item.tw_title || '');
+          const hasChineseOverview = /[\u3400-\u9fff]/.test(item.overview || '');
+          const hasTaiwanPlatform = Array.isArray(item.tw_flatrate) && item.tw_flatrate.length > 0;
+          const popularity = Number(item.popularity || 0);
+          if (item.theater_status === 'now_playing') {
+            return 1_000_000_000 + Number(item.theater_screens || 0) * 100_000 + popularity;
+          }
+          if (item.tags && item.tags.includes('Netflix 台灣週榜') &&
+              year >= new Date().getFullYear() - 5 && hasChineseTitle) {
+            return 800_000_000 + (11 - (Number(item.netflix_tw_rank) || 10)) * 100_000 + popularity;
+          }
+          if (year >= new Date().getFullYear() - 3 && hasChineseTitle && hasTaiwanPlatform) {
+            return 600_000_000 + popularity;
+          }
+          return popularity -
+            (hasChineseTitle ? 0 : 100) -
+            (hasTaiwanPlatform ? 0 : 80) -
+            (hasChineseOverview ? 0 : 60) -
+            (Number(item.episodes || 0) > 200 ? 100 : 0) -
+            (year > 0 && year < 2015 ? 100 : 0);
+        };
+        return taiwanPriority(b) - taiwanPriority(a);
       });
       return list;
     }
@@ -998,11 +1064,13 @@
         if (item.is_rerelease) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black">經典重映</span>');
       }
       if (item.theater_status === 'upcoming') {
-        const [, month = '', day = ''] = String(item.tw_release_date || item.release_date || '').match(/^\d{4}-(\d{2})-(\d{2})$/) || [];
-        badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-black">即將上映${month && day ? ` ${month}/${day}` : ''}</span>`);
+        const releaseDate = item.tw_release_date || item.release_date || '';
+        badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-300 text-slate-950 text-[10px] font-black">即將上映${releaseDate ? ` ${esc(formatTaiwanDate(releaseDate))}` : ''}</span>`);
       }
       if (Array.isArray(item.tags) && item.tags.includes('Netflix 台灣週榜')) {
-        badges.push('<span class="px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px] font-black">Netflix 台灣週榜</span>');
+        const rank = Number(item.netflix_tw_rank);
+        const rankLabel = Number.isInteger(rank) && rank >= 1 && rank <= 10 ? `週榜 #${rank}` : 'Netflix 週榜';
+        badges.push(`<span class="px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px] font-black">${rankLabel}</span>`);
       }
       return badges;
     }
@@ -1011,7 +1079,8 @@
       const list = getFilteredAuto();
       const recHint = autoFilter.pill === '為你推薦' ? (buildTasteProfile().liked.length ? '｜已排除已看完／進行中／已評星' : '｜尚未評星，先顯示高分熱門') : '';
       const count = document.getElementById('autoCount');
-      if (remoteSearchItems.length) count.textContent = `片庫 ${list.length} 部｜TMDB 即時找到 ${remoteSearchItems.length} 部`;
+      if (remoteSearchPending) count.textContent = '搜尋 TMDB 全片庫中…';
+      else if (remoteSearchItems.length) count.textContent = `片庫 ${list.length} 部｜TMDB 即時找到 ${remoteSearchItems.length} 部`;
       else if (autoFilter.pill === '為你推薦') count.textContent = `為你推薦 ${list.length} 部${recHint}`;
       else count.textContent = `共 ${list.length} 部（總片庫 ${autoItems.length} 部）`;
       const extraSaved = [];
@@ -1045,7 +1114,17 @@
         else if (n.customInfo) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-indigo-400/95 text-slate-950 text-[10px] font-black">已補註</span>');
         if (hasAi) statusBadges.push('<span class="px-1.5 py-0.5 rounded bg-sky-400/90 text-slate-950 text-[10px] font-black">AI 摘要</span>');
         const badges = statusBadges.length ? `<div class="absolute top-2 left-2 flex flex-col items-start gap-1 max-w-[calc(100%-1rem)]">${statusBadges.join('')}</div>` : '';
-        const platTag = (it.tw_flatrate && it.tw_flatrate[0]) ? it.tw_flatrate[0].replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime') : '';
+        const isNetflixChart = Array.isArray(it.tags) && it.tags.includes('Netflix 台灣週榜');
+        const providers = Array.isArray(it.tw_flatrate) ? it.tw_flatrate : [];
+        const selectedProvider = autoFilter.platform !== '全部'
+          ? providers.find(provider => matchesPlatform([provider], autoFilter.platform))
+          : null;
+        const fallbackProvider = providers.find(provider => !isNetflixChart || !String(provider).toLowerCase().includes('netflix'));
+        const platformTag = autoFilter.platform !== '全部'
+          ? (isNetflixChart && String(selectedProvider || '').toLowerCase().includes('netflix') ? '' : selectedProvider)
+          : fallbackProvider;
+        const platTag = (platformTag || '')
+          .replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime');
         return `
           <article data-open-auto="${esc(it.uid)}" class="group cursor-pointer bg-[#0F172A] border border-slate-800 hover:border-amber-400/70 rounded-2xl overflow-hidden transition flex flex-col">
             <div class="relative aspect-[2/3] bg-slate-900 overflow-hidden">
@@ -1056,7 +1135,7 @@
             <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
               <div>
                 <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">${esc(it.tw_title)}</h3>
-                <p class="text-[11px] text-slate-400 mt-0.5">★ <span class="text-amber-400 font-bold">${it.rating || '—'}</span> · ${esc(it.type_label)} · ${esc(it.year)}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">★ <span class="text-amber-400 font-bold">${it.rating || '—'}</span> · ${esc(it.type_label)} · ${esc(it.year)}${autoFilter.sort === 'rating' ? ` · ${(it.vote_count || 0).toLocaleString()} 票` : ''}</p>
               </div>
               <p class="text-[10px] text-slate-500 truncate">${rec ? `<span class="text-fuchsia-300 font-semibold">${esc(rec.reason)}</span>` : `${esc(it.length_label || '')}${n.rating >= 4 ? ` · <span class="text-emerald-400 font-bold">推 ${n.rating}★</span>` : (n.rating === 3 ? ` · <span class="text-slate-300">普通 3★</span>` : (n.rating >= 1 ? ` · <span class="text-rose-400 font-bold">不推 ${n.rating}★</span>` : ''))}`}</p>
             </div>
@@ -1102,7 +1181,11 @@
       renderAutoGrid();
     });
     document.getElementById('btnClearTag').addEventListener('click', () => {
+      autoFilter.platform = '全部';
+      autoFilter.pill = '全部';
       autoFilter.tag = '';
+      autoFilter.q = '';
+      document.getElementById('autoSearch').value = '';
       scheduleTmdbSearch(autoFilter.q);
       renderAutoFilters();
       renderAutoGrid();
@@ -1388,7 +1471,7 @@
       const theaterBookingHtml = isTheaterItem ? `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2">
           <h3 class="text-xs font-black text-sky-200">查時刻表／訂票</h3>
-          <p class="text-[11px] text-slate-300">台灣上映日：${esc(it.tw_release_date || it.release_date || '待確認')}${it.theater_status === 'now_playing' && it.theater_screens ? ` · ${esc(it.theater_screens)}廳` : ''}</p>
+          <p class="text-[11px] text-slate-300">台灣上映日：${esc(formatTaiwanDate(it.tw_release_date || it.release_date))}${it.theater_status === 'now_playing' && it.theater_screens ? ` · ${esc(it.theater_screens)}廳` : ''}</p>
           <div class="flex flex-wrap gap-1.5">
             ${theaterLinkButtons(title, false)}
             ${it.atmovies_url ? `<a href="${esc(it.atmovies_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-500/40">開眼本片頁 ↗</a>` : ''}
@@ -1405,7 +1488,7 @@
 
       const highlightValue = it.ai_insight && it.ai_insight.highlight;
       const highlightText = aiHighlightText(highlightValue);
-      const curatedBlock = `        ${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length) || highlightText)) ? `
+      const aiInsightBlock = (it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length) || highlightText)) ? `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1441,7 +1524,8 @@
             </div>
           ` : ''}
         </div>
-        ` : ''}
+        ` : '';
+      const threadsFallbackBlock = `
         <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1476,7 +1560,7 @@
             <p class="text-xs text-slate-300">★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.year)} · ${esc(it.length_label || '')}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">${getSourceBadges(it).join('')}</div>
             <div class="flex flex-wrap gap-1 pt-0.5">
-              ${(it.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(g)}</span>`).join('')}
+              ${(it.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(displayGenre(g))}</span>`).join('')}
               ${(it.tw_flatrate || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-bold hover:border-emerald-300">訂閱・${esc(p)} ↗</a>`).join('')}
               ${(it.tw_rent || []).map(p => `<a href="${esc(platformSearchUrl(p, title))}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[10px] hover:border-sky-300">租借・${esc(p)} ↗</a>`).join('')}
               ${(!(it.tw_flatrate || []).length && !(it.tw_rent || []).length) ? `<a href="https://www.google.com/search?q=${encodeURIComponent(`${title} 線上看 台灣`)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-500/35 text-[10px] font-bold hover:border-sky-300">搜台灣哪裡看 ↗</a>` : ''}
@@ -1497,7 +1581,7 @@
         <p class="text-xs text-slate-200 leading-relaxed">${esc(it.overview || '暫無中文簡介（待確認）')}</p>
 
         ${trackingBarHtml(it.uid, n)}
-        ${curatedBlock}
+        ${aiInsightBlock}
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="rounded-xl bg-[#080E1A] border border-slate-800 p-3 space-y-1.5">
@@ -1527,6 +1611,7 @@
             ` : ''}
           </div>
         </div>
+        ${threadsFallbackBlock}
       `;
 
       document.getElementById('modalBody').innerHTML = html;
