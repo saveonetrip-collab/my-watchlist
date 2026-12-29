@@ -103,12 +103,13 @@
   </main>
 
   <!-- Detail Modal -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#0F172A] border border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl">
-      <div class="sticky top-0 z-20 flex justify-end h-0 pointer-events-none">
-        <button type="button" id="btnCloseModal" aria-label="關閉" class="pointer-events-auto mr-2 mt-2 w-11 h-11 rounded-full bg-slate-900/95 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-base font-bold">×</button>
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="relative flex flex-col w-full max-w-2xl max-h-[90dvh] overflow-hidden bg-[#0F172A] border border-slate-700 rounded-2xl shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between gap-2 px-4 py-2 border-b border-slate-800 bg-[#0F172A]">
+        <h2 id="modalTitle" class="min-w-0 flex-1 truncate text-sm font-black text-white">作品詳情</h2>
+        <button type="button" id="btnCloseModal" aria-label="關閉" class="shrink-0 w-11 h-11 rounded-full bg-slate-900/95 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center text-2xl font-bold">×</button>
       </div>
-      <div id="modalBody" class="p-4 sm:p-5 space-y-4"></div>
+      <div id="modalBody" class="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4"></div>
     </div>
   </div>
 
@@ -209,13 +210,21 @@
     const PLATFORMS = ['全部', 'Netflix', 'Apple TV', 'Max', 'Disney+', 'Prime Video'];
     const FILTER_PILLS = ['全部', '熱映中', '即將上映', 'Netflix 週榜', '影集', '電影', '為你推薦', '≤130分／≤10集', '想看', '進行中', '已看完'];
     const GENRE_TRADITIONAL_MAP = {
-      '剧情': '劇情', '动作冒险': '動作冒險', '悬疑': '懸疑', '科幻': '科幻',
-      '喜剧': '喜劇', '犯罪': '犯罪', '动画': '動畫', '爱情': '愛情',
-      '惊悚': '驚悚', '纪录': '紀錄', '奇幻': '奇幻', '恐怖': '恐怖', '历史': '歷史'
+      '剧情': '劇情', '动作冒险': '動作冒險', '动作': '動作', '冒险': '冒險',
+      '悬疑': '懸疑', '科幻': '科幻', '喜剧': '喜劇', '犯罪': '犯罪',
+      '动画': '動畫', '爱情': '愛情', '惊悚': '驚悚', '纪录': '紀錄',
+      '奇幻': '奇幻', '恐怖': '恐怖', '历史': '歷史', '脱口秀': '脫口秀',
+      '战争': '戰爭', '家庭': '家庭', '音乐': '音樂'
     };
 
     function displayGenre(genre) {
-      return GENRE_TRADITIONAL_MAP[genre] || genre;
+      let displayed = String(genre || '');
+      Object.entries(GENRE_TRADITIONAL_MAP)
+        .sort(([a], [b]) => b.length - a.length)
+        .forEach(([simplified, traditional]) => {
+          displayed = displayed.split(simplified).join(traditional);
+        });
+      return displayed;
     }
 
     function formatTaiwanDate(value) {
@@ -852,7 +861,7 @@
       const goodGenres = (it.genres || []).filter(g => (profile.genreW[g] || 0) > 0);
       if (goodGenres.length) {
         score += goodGenres.reduce((acc, g) => acc + profile.genreW[g] * 1.1, 0);
-        reasons.push(goodGenres.slice(0, 2).join('・'));
+        reasons.push(goodGenres.slice(0, 2).map(displayGenre).join('・'));
       }
       const badGenres = (it.genres || []).filter(g => (profile.genreW[g] || 0) < -0.8);
       if (badGenres.length) penalty += badGenres.length * 1.6;
@@ -909,7 +918,7 @@
           const txt = document.getElementById('tasteSummaryText');
           if (profile.liked.length || profile.disliked.length) {
             txt.textContent = `已學習：喜歡 ${profile.liked.length} 部・避雷 ${profile.disliked.length} 部` +
-              (profile.topGenres.length ? `｜偏好：${profile.topGenres.join('・')}` : '');
+              (profile.topGenres.length ? `｜偏好：${profile.topGenres.map(displayGenre).join('・')}` : '');
           } else {
             txt.textContent = '還沒給任何作品評星（先評 1～3 部 4–5★／1–2★，演算法與 AI 才會變準）';
           }
@@ -1039,7 +1048,7 @@
     ];
 
     function theaterLinkButtons(title, compact) {
-      const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${title || ''} 電影時刻表`)}`;
+      const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${title || ''} 台中 電影時刻表`)}`;
       const style = compact
         ? 'px-1.5 py-1 rounded bg-slate-800 text-[9px] font-bold text-slate-200 border border-slate-700'
         : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700';
@@ -1233,6 +1242,7 @@
       const matchAuto = findAutoMatchByTitle(r.twTitle, r.originalTitle);
       if (matchAuto) { openAutoModal(matchAuto); return; }
 
+      document.getElementById('modalTitle').textContent = r.twTitle || '作品詳情';
 
       const uid = 'chart_' + chartPlatform + '_' + chartType + '_' + r.rank;
       const n = getNote(uid);
@@ -1242,9 +1252,8 @@
         <div class="pr-6 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">${esc(chartPlatform)} 台灣 ${esc(tLabel)} #${esc(r.rank)}</span>
-            <span class="text-[11px] text-slate-400">${esc(r.genre || '')}</span>
+            <span class="text-[11px] text-slate-400">${esc(displayGenre(r.genre || ''))}</span>
           </div>
-          <h2 class="text-xl font-black text-white">${esc(r.twTitle)}</h2>
           ${r.originalTitle ? `<p class="text-xs text-slate-400 italic">${esc(r.originalTitle)}</p>` : ''}
         </div>
 
@@ -1462,6 +1471,7 @@
       const n = getNote(it.uid);
       const recContext = activeAiRecContext && activeAiRecContext.uid === it.uid ? activeAiRecContext : null;
       const title = it.tw_title || it.original_title || '';
+      document.getElementById('modalTitle').textContent = title || '作品詳情';
       const searchQ = encodeURIComponent(it.original_title || it.tw_title);
       const imdbHref = it.imdb_url ? it.imdb_url : `https://www.imdb.com/find/?q=${searchQ}`;
       const rtHref = `https://www.rottentomatoes.com/search?search=${searchQ}`;
@@ -1555,7 +1565,6 @@
             ${it.poster_url ? `<img src="${esc(it.poster_url)}" alt="${esc(it.tw_title)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">無海報</div>`}
           </div>
           <div class="min-w-0 flex-1 space-y-1.5">
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">${esc(it.tw_title)}</h2>
             ${it.original_title && it.original_title !== it.tw_title ? `<p class="text-xs text-slate-400 italic">${esc(it.original_title)}</p>` : ''}
             <p class="text-xs text-slate-300">★ <span class="text-amber-400 font-bold">TMDB ${it.rating || '—'}</span>（${(it.vote_count || 0).toLocaleString()} 票） · ${esc(it.year)} · ${esc(it.length_label || '')}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">${getSourceBadges(it).join('')}</div>
@@ -1696,7 +1705,11 @@
         .filter(([, n]) => n && n.status === '想看')
         .map(([uid, n]) => ({ uid, n, item: autoItems.find(it => it.uid === uid) }))
         .filter(row => row.item || row.n.meta);
-      if (wanted.length) {
+      const visible = getFilteredAuto();
+      const hasActiveFilter = Boolean(
+        autoFilter.q.trim() || autoFilter.tag || autoFilter.platform !== '全部' || autoFilter.pill !== '全部'
+      );
+      if (wanted.length && !(hasActiveFilter && !visible.length)) {
         const pick = wanted[Math.floor(Math.random() * wanted.length)];
         toast('今晚抽片：從「想看」清單抽出');
         if (pick.item) openAutoModal(pick.item);
@@ -1710,13 +1723,22 @@
         return;
       }
 
-      const visible = getFilteredAuto();
-      if (!visible.length) {
+      const eligible = visible.filter(item => {
+        const title = String(item.tw_title || '').trim();
+        const overview = String(item.overview || '').trim();
+        return /[\u3400-\u9fff]/.test(title) &&
+          title !== '未命名' &&
+          /[\u3400-\u9fff]/.test(overview) &&
+          !overview.startsWith('暫無中文簡介') &&
+          !overview.startsWith('此片暫未對齊 TMDB') &&
+          !(item.media_type === 'tv' && Number(item.episodes) > 100);
+      });
+      if (!eligible.length) {
         toast('目前畫面沒有可抽選的作品');
         return;
       }
-      const pick = visible[Math.floor(Math.random() * visible.length)];
-      toast('今晚抽片：從目前畫面列表抽出');
+      const pick = eligible[Math.floor(Math.random() * eligible.length)];
+      toast('今晚抽片：從符合條件的熱門片抽出');
       openAutoModal(pick);
     }
 

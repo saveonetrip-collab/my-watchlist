@@ -47,6 +47,8 @@ PLATFORM_NAMES = ("Netflix", "Max", "Disney+", "Apple TV", "Prime Video")
 GENRE_TRADITIONAL_MAP = {
     "剧情": "劇情",
     "动作冒险": "動作冒險",
+    "动作": "動作",
+    "冒险": "冒險",
     "悬疑": "懸疑",
     "科幻": "科幻",
     "喜剧": "喜劇",
@@ -58,6 +60,10 @@ GENRE_TRADITIONAL_MAP = {
     "奇幻": "奇幻",
     "恐怖": "恐怖",
     "历史": "歷史",
+    "脱口秀": "脫口秀",
+    "战争": "戰爭",
+    "家庭": "家庭",
+    "音乐": "音樂",
 }
 _PERSON_CACHE: dict[int, list[dict]] = {}
 
@@ -279,7 +285,7 @@ def search_tmdb_id(api_key: str, media_type: str, title: str) -> int | None:
             vote_count = int(row.get("vote_count") or 0)
             # TMDB search has no update timestamp; popularity is its recent-activity signal.
             recently_active = popularity >= 5
-            if release_year and release_year < 2000 and not recently_active:
+            if release_year and release_year < 2010 and not recently_active:
                 continue
             recent = release_year >= today.year - 5 if release_year else False
             if row.get("id"):

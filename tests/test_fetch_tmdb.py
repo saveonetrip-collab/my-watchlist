@@ -57,6 +57,51 @@ class AtmoviesParserTests(unittest.TestCase):
         self.assertNotIn("theater_status", items[0])
         self.assertNotIn("is_theater_upcoming", items[0])
 
+    def test_netflix_search_excludes_old_inactive_same_title_results(self):
+        rows = [
+            {
+                "id": 1,
+                "name": "Proxies",
+                "first_air_date": "1921-01-01",
+                "popularity": 0.1,
+                "vote_count": 1,
+            },
+            {
+                "id": 2,
+                "name": "Proxies",
+                "first_air_date": "2024-01-01",
+                "popularity": 8,
+                "vote_count": 50,
+            },
+        ]
+        with patch.object(fetch_tmdb, "tmdb_get", return_value={"results": rows}):
+            match = fetch_tmdb.search_tmdb_id("test-key", "tv", "Proxies")
+
+        self.assertEqual(match, 2)
+
+    def test_netflix_search_excludes_pre_2010_without_recent_activity(self):
+        rows = [{
+            "id": 1,
+            "name": "Proxies",
+            "first_air_date": "2009-01-01",
+            "popularity": 4.9,
+            "vote_count": 10,
+        }]
+        with patch.object(fetch_tmdb, "tmdb_get", return_value={"results": rows}):
+            match = fetch_tmdb.search_tmdb_id("test-key", "tv", "Proxies")
+
+        self.assertIsNone(match)
+
+    def test_normalize_detail_converts_simplified_genres(self):
+        raw = {
+            "id": 1,
+            "genres": [{"name": "动作冒险"}, {"name": "脱口秀"}, {"name": "音乐"}],
+        }
+
+        item = fetch_tmdb.normalize_detail("test-key", "movie", raw)
+
+        self.assertEqual(item["genres"], ["動作冒險", "脫口秀", "音樂"])
+
     def test_groq_tries_next_model_after_invalid_batch(self):
         item = {"uid": "movie_1"}
         response = [{"uid": "movie_1", "status": "ok", "cons": ["勸退點"], "trivia": []}]
