@@ -178,12 +178,17 @@
     function getNote(uid) {
       if (!state.notes || typeof state.notes !== 'object' || Array.isArray(state.notes)) state.notes = {};
       const saved = state.notes[uid] && typeof state.notes[uid] === 'object' ? state.notes[uid] : {};
+      const subRatings = {};
+      Object.entries(SUB_RATING_OPTIONS).forEach(([key, options]) => {
+        if (options.includes(saved.sub_ratings && saved.sub_ratings[key])) subRatings[key] = saved.sub_ratings[key];
+      });
       state.notes[uid] = Object.assign({}, saved, {
         status: typeof saved.status === 'string' ? saved.status : '',
         progress: typeof saved.progress === 'string' ? saved.progress : '',
         rating: Number.isFinite(Number(saved.rating)) ? Number(saved.rating) : 0,
         note: typeof saved.note === 'string' ? saved.note : '',
-        customInfo: typeof saved.customInfo === 'string' ? saved.customInfo : ''
+        customInfo: typeof saved.customInfo === 'string' ? saved.customInfo : '',
+        sub_ratings: subRatings
       });
       return state.notes[uid];
     }
@@ -295,8 +300,17 @@
     const aiRecDetailCache = new Map();
     const aiRecLookupRequests = new Map();
 
+    function aiHighlightText(highlight) {
+      if (typeof highlight === 'string') return highlight.trim();
+      const values = Array.isArray(highlight)
+        ? highlight
+        : (highlight && typeof highlight === 'object' ? Object.values(highlight) : []);
+      return values.filter(value => typeof value === 'string' && value.trim()).join('／');
+    }
+
     function hasValidAiInsight(insight) {
-      return !!(insight && ((Array.isArray(insight.cons) && insight.cons.length) || (Array.isArray(insight.trivia) && insight.trivia.length)));
+      return !!(insight && ((Array.isArray(insight.cons) && insight.cons.length) || (Array.isArray(insight.trivia) && insight.trivia.length) ||
+        aiHighlightText(insight.highlight)));
     }
 
     function canonicalTmdbUid(item) {
@@ -1203,6 +1217,23 @@
 
     // ==================== DETAIL MODALS ====================
     const QUICK_FEELING_TAGS = ['超爽', '超好笑', '催淚', '超虐', '燒腦', '神反轉', '療癒', '下飯', '緊張刺激', '適合全家', '二刷', '節奏慢', '看完就忘', '棄劇', '爛尾', '普通', '演技好', '配樂讚'];
+    const SUB_RATING_OPTIONS = {
+      劇情: ['強', '普', '弱'],
+      畫面: ['強', '普', '弱'],
+      演技: ['強', '普', '弱'],
+      節奏: ['順', '普', '拖']
+    };
+
+    function subRatingCount(subRatings) {
+      return Object.keys(SUB_RATING_OPTIONS).filter(key => SUB_RATING_OPTIONS[key].includes(subRatings && subRatings[key])).length;
+    }
+
+    function formatSubRatings(subRatings) {
+      return Object.keys(SUB_RATING_OPTIONS)
+        .filter(key => SUB_RATING_OPTIONS[key].includes(subRatings && subRatings[key]))
+        .map(key => `${key}${subRatings[key]}`)
+        .join('/');
+    }
 
     function toggleQuickTagNote(note, tag) {
       const marker = `【${tag}】`;
@@ -1233,6 +1264,25 @@
               }).join('')}
             </div>
           </div>
+          <details class="rounded-lg border border-slate-700 bg-slate-900/70">
+            <summary class="min-h-11 px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-xs font-bold text-slate-200">
+              <span>進階細評（提升推薦準度，選填）</span>
+              <span id="subRatingSummary" class="text-[10px] font-bold text-amber-300 ${subRatingCount(n.sub_ratings) ? '' : 'hidden'}">${subRatingCount(n.sub_ratings) ? `已填 ${subRatingCount(n.sub_ratings)} 項` : ''}</span>
+            </summary>
+            <div class="p-2.5 pt-1 space-y-2">
+              ${Object.entries(SUB_RATING_OPTIONS).map(([key, options]) => `
+                <div class="grid grid-cols-[3.5rem_1fr] items-center gap-2">
+                  <span class="text-[11px] font-bold text-slate-300">${key}</span>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    ${options.map(value => {
+                      const selected = n.sub_ratings && n.sub_ratings[key] === value;
+                      return `<button type="button" data-sub-rating-key="${key}" data-sub-rating-value="${value}" aria-pressed="${selected ? 'true' : 'false'}" class="min-h-11 rounded-lg text-xs font-black border transition ${selected ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400'}">${value}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </details>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input id="mProgress" type="text" value="${esc(n.progress || '')}" placeholder="進度（如 S1E4）" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
             <input id="mNote" type="text" value="${esc(n.note || '')}" placeholder="一句話心得／備註（自動存本機）" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
@@ -1280,6 +1330,34 @@
           btn.classList.toggle('border-slate-700', !selected);
         });
       });
+      document.querySelectorAll('[data-sub-rating-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const n = getNote(uid);
+          const key = btn.dataset.subRatingKey;
+          const value = btn.dataset.subRatingValue;
+          if (!SUB_RATING_OPTIONS[key] || !SUB_RATING_OPTIONS[key].includes(value)) return;
+          if (n.sub_ratings[key] === value) delete n.sub_ratings[key];
+          else n.sub_ratings[key] = value;
+          document.querySelectorAll(`[data-sub-rating-key="${key}"]`).forEach(option => {
+            const selected = n.sub_ratings[key] === option.dataset.subRatingValue;
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            option.classList.toggle('bg-amber-400', selected);
+            option.classList.toggle('text-slate-950', selected);
+            option.classList.toggle('border-amber-400', selected);
+            option.classList.toggle('bg-slate-950', !selected);
+            option.classList.toggle('text-slate-300', !selected);
+            option.classList.toggle('border-slate-700', !selected);
+            option.classList.toggle('hover:border-amber-400', !selected);
+          });
+          const count = subRatingCount(n.sub_ratings);
+          const summary = document.getElementById('subRatingSummary');
+          if (summary) {
+            summary.textContent = count ? `已填 ${count} 項` : '';
+            summary.classList.toggle('hidden', !count);
+          }
+          saveState();
+        });
+      });
     }
 
     function platformSearchUrl(platform, title) {
@@ -1325,7 +1403,9 @@
         </div>
       ` : '';
 
-      const curatedBlock = `        ${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length))) ? `
+      const highlightValue = it.ai_insight && it.ai_insight.highlight;
+      const highlightText = aiHighlightText(highlightValue);
+      const curatedBlock = `        ${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length) || highlightText)) ? `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1333,6 +1413,12 @@
               <p class="text-[10px] text-slate-400">更新於 ${esc(it.ai_insight.updated_at || '')}｜非即時 PTT/Threads 爬蟲，評分請以上方 IMDb／TMDB 為準。</p>
             </div>
           </div>
+          ${highlightText ? `
+            <div class="rounded-lg bg-emerald-400/10 border border-emerald-300/40 px-3 py-2.5">
+              <p class="text-[11px] font-black text-emerald-200">核心亮點／誰會喜歡</p>
+              <p class="mt-1 text-xs leading-relaxed text-slate-100">${esc(highlightText)}</p>
+            </div>
+          ` : ''}
           ${(it.ai_insight.cons && it.ai_insight.cons.length) ? `
             <div class="space-y-1">
               <p class="text-[11px] font-bold text-rose-300">誠實勸退點</p>
@@ -1359,7 +1445,7 @@
         <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-xs font-black text-indigo-200">${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length))) ? '想交叉查證 Threads 真實風評？' : (it.ai_insight && it.ai_insight.status === '待確認' ? '勸退點＆冷知識（AI 標記待確認）' : '勸退點＆冷知識（尚未自動補齊）')}</h4>
+              <h4 class="text-xs font-black text-indigo-200">${(it.ai_insight && ((it.ai_insight.cons && it.ai_insight.cons.length) || (it.ai_insight.trivia && it.ai_insight.trivia.length) || highlightText)) ? '想交叉查證 Threads 真實風評？' : (it.ai_insight && it.ai_insight.status === '待確認' ? '勸退點＆冷知識（AI 標記待確認）' : '勸退點＆冷知識（尚未自動補齊）')}</h4>
               <p class="text-[10px] text-slate-400">一鍵複製指令問 Muse／Gemini，回來貼上即可永久保存在這張卡片裡。</p>
             </div>
             <div class="flex items-center gap-1.5">
@@ -1701,12 +1787,20 @@
         return;
       }
 
-      const toSlim = arr => arr.map(({ it, n }) => ({
-        title: it.tw_title,
-        original_title: it.original_title || '',
-        rating: n.rating || 0,
-        note: (n.note || '').trim().slice(0, 80)
-      }));
+      const toSlim = arr => arr.map(({ it, n }) => {
+        const subRatings = formatSubRatings(n.sub_ratings);
+        const subRatingNote = subRatings ? `細評:${subRatings}` : '';
+        const userNote = (n.note || '').trim();
+        const note = subRatingNote
+          ? `${userNote.slice(0, Math.max(0, 79 - subRatingNote.length))}${userNote ? ' ' : ''}${subRatingNote}`.slice(0, 80)
+          : userNote.slice(0, 80);
+        return {
+          title: it.tw_title,
+          original_title: it.original_title || '',
+          rating: n.rating || 0,
+          note
+        };
+      });
       const excludeTitles = [];
       autoItems.forEach(it => {
         const n = getNote(it.uid);
@@ -1828,8 +1922,9 @@
         .sort()
         .map(k => {
           const n = state.notes[k] || {};
-          if (!n.rating && !n.note && n.status !== '進行中') return '';
-          return `${k}:${n.rating || 0}:${n.status || ''}:${(n.note || '').trim()}`;
+          const subRatings = formatSubRatings(n.sub_ratings);
+          if (!n.rating && !n.note && n.status !== '進行中' && !subRatings) return '';
+          return `${k}:${n.rating || 0}:${n.status || ''}:${(n.note || '').trim()}${subRatings ? `:${subRatings}` : ''}`;
         })
         .filter(Boolean);
       return pairs.join('|');
