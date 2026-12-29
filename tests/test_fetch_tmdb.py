@@ -79,6 +79,41 @@ class AtmoviesParserTests(unittest.TestCase):
 
         self.assertEqual(match, 2)
 
+    def test_netflix_search_rejects_pre_2000_low_vote_same_title_results(self):
+        rows = [
+            {
+                "id": 1,
+                "name": "Proxies",
+                "first_air_date": "1921-01-01",
+                "popularity": 8,
+                "vote_count": 19,
+            },
+            {
+                "id": 2,
+                "name": "Proxies",
+                "first_air_date": "1921-01-01",
+                "popularity": 8,
+                "vote_count": 20,
+            },
+        ]
+        with patch.object(fetch_tmdb, "tmdb_get", return_value={"results": rows}):
+            match = fetch_tmdb.search_tmdb_id("test-key", "tv", "Proxies", netflix_chart=True)
+
+        self.assertEqual(match, 2)
+
+    def test_non_netflix_search_keeps_existing_old_title_matching(self):
+        rows = [{
+            "id": 1,
+            "name": "Proxies",
+            "first_air_date": "1921-01-01",
+            "popularity": 8,
+            "vote_count": 1,
+        }]
+        with patch.object(fetch_tmdb, "tmdb_get", return_value={"results": rows}):
+            match = fetch_tmdb.search_tmdb_id("test-key", "tv", "Proxies")
+
+        self.assertEqual(match, 1)
+
     def test_netflix_search_excludes_pre_2010_without_recent_activity(self):
         rows = [{
             "id": 1,

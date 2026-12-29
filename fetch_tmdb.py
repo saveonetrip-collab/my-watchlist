@@ -257,7 +257,7 @@ def fetch_atmovies_seeds(kind: str) -> list[dict]:
         return []
 
 
-def search_tmdb_id(api_key: str, media_type: str, title: str) -> int | None:
+def search_tmdb_id(api_key: str, media_type: str, title: str, *, netflix_chart: bool = False) -> int | None:
     try:
         data = tmdb_get(
             f"/search/{media_type}",
@@ -283,6 +283,8 @@ def search_tmdb_id(api_key: str, media_type: str, title: str) -> int | None:
                 release_year = 0
             popularity = float(row.get("popularity") or 0)
             vote_count = int(row.get("vote_count") or 0)
+            if netflix_chart and release_year and release_year < 2000 and vote_count < 20:
+                continue
             # TMDB search has no update timestamp; popularity is its recent-activity signal.
             recently_active = popularity >= 5
             if release_year and release_year < 2010 and not recently_active:
@@ -962,7 +964,9 @@ def main() -> int:
 
     netflix_seeds = fetch_netflix_tw_seeds()
     for seed in netflix_seeds:
-        seed["tmdb_id"] = search_tmdb_id(api_key, seed["media_type"], seed["search_title"])
+        seed["tmdb_id"] = search_tmdb_id(
+            api_key, seed["media_type"], seed["search_title"], netflix_chart=True
+        )
         add_prioritized_id(prioritized_ids, seed["media_type"], seed["tmdb_id"])
     netflix_aligned = sum(1 for seed in netflix_seeds if seed.get("tmdb_id"))
     print(f"[INFO] Netflix Taiwan TMDB alignment: {netflix_aligned}/{len(netflix_seeds)}.")

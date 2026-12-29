@@ -17,6 +17,19 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .quick-action { min-width: 0; background: #172033; color: #cbd5e1; border: 1px solid #334155; }
     .quick-action[aria-pressed="true"] { background: #fbbf24; color: #111827; border-color: #fbbf24; }
+    .filter-scroll-wrap::after {
+      content: "";
+      display: none;
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 1.5rem;
+      pointer-events: none;
+      background: linear-gradient(to right, transparent, #0F172A);
+    }
+    .filter-scroll-wrap { position: relative; }
+    .filter-scroll-wrap.can-scroll-right::after { display: block; }
   </style>
 </head>
 <body class="min-h-screen pb-14">
@@ -37,9 +50,9 @@
         <div class="relative shrink-0">
           <button type="button" id="btnMoreMenu" aria-label="更多選項" aria-expanded="false" aria-controls="headerMenu" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-lg font-black hover:bg-slate-700">⋯</button>
           <div id="headerMenu" class="hidden absolute right-0 top-11 z-40 w-52 rounded-xl bg-[#0F172A] border border-slate-700 p-1.5 shadow-xl">
-            <button type="button" id="btnAiKey" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">AI 已連線</button>
+            <button type="button" id="btnAiKey" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">AI 推薦狀態</button>
             <button type="button" id="btnExpandPrompt" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">擴充片單</button>
-            <button type="button" id="btnBackup" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">匯出／匯入我的紀錄</button>
+            <button type="button" id="btnBackup" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800">備份我的紀錄</button>
         </div>
       </div>
 
@@ -63,11 +76,15 @@
         <div id="advancedFilters" class="hidden border-t border-slate-800 pt-2.5 space-y-2.5">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-[10px] font-bold text-slate-500 shrink-0">平台</span>
-            <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+            <div class="filter-scroll-wrap flex-1 min-w-0">
+              <div id="platformPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+            </div>
           </div>
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-[10px] font-bold text-slate-500 shrink-0">分類</span>
-            <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+            <div class="filter-scroll-wrap flex-1 min-w-0">
+              <div id="filterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0"></div>
+            </div>
           </div>
           <select id="autoSort" aria-label="排序" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400">
             <option value="popularity">熱門度優先</option>
@@ -223,17 +240,32 @@
       '悬疑': '懸疑', '科幻': '科幻', '喜剧': '喜劇', '犯罪': '犯罪',
       '动画': '動畫', '爱情': '愛情', '惊悚': '驚悚', '纪录': '紀錄',
       '奇幻': '奇幻', '恐怖': '恐怖', '历史': '歷史', '脱口秀': '脫口秀',
-      '战争': '戰爭', '家庭': '家庭', '音乐': '音樂'
+      '战争': '戰爭', '家庭': '家庭', '音乐': '音樂',
+      '推迟': '推遲', '观众': '觀眾', '适合': '適合', '选择': '選擇'
     };
 
-    function displayGenre(genre) {
-      let displayed = String(genre || '');
+    function displayTaiwanText(value) {
+      let displayed = String(value || '');
       Object.entries(GENRE_TRADITIONAL_MAP)
         .sort(([a], [b]) => b.length - a.length)
         .forEach(([simplified, traditional]) => {
           displayed = displayed.split(simplified).join(traditional);
         });
-      return displayed;
+      return displayed.replace(/\bHBO\s*GO\b/gi, 'HBO Max');
+    }
+
+    function displayGenre(genre) {
+      return displayTaiwanText(genre);
+    }
+
+    function updateFilterScrollHint(scroller) {
+      const wrapper = scroller.parentElement;
+      if (!wrapper) return;
+      wrapper.classList.toggle(
+        'can-scroll-right',
+        scroller.scrollWidth > scroller.clientWidth + 1 &&
+          scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1
+      );
     }
 
     function formatTaiwanDate(value) {
@@ -277,7 +309,7 @@
 
     function buildMusePrompt(twTitle, originalTitle, year, typeLabel) {
       const titlePart = originalTitle && originalTitle !== twTitle ? `《${twTitle}》（${originalTitle}）` : `《${twTitle}》`;
-      return `請幫我針對 ${year || ''} ${typeLabel || '作品'} ${titlePart} 做去識別化查詢與整理（不帶任何個人隱私資訊）：\n1. 目前公開可查的 IMDb / 爛番茄 / 豆瓣評分（查不到的請直接標「待確認」，不要猜測）。\n2. 台灣觀眾／Threads／影評常見的 2～3 個誠實「勸退點」（節奏、沉重度、門檻、雷點等）。\n3. 2～3 則「無雷冷知識」與 1 則「有雷冷知識」（請清楚標示【有雷】）。\n請條列精簡回答，方便我直接貼回片單備註欄保存。`;
+      return `請幫我針對 ${year || ''} ${typeLabel || '作品'} ${titlePart} 查詢並整理公開資訊（不需要任何個人資料）：\n1. 目前公開可查的 IMDb / 爛番茄 / 豆瓣評分（查不到的請直接標「待確認」，不要猜測）。\n2. 台灣觀眾／Threads／影評常見的 2～3 個誠實「勸退點」（節奏、沉重度、門檻、雷點等）。\n3. 2～3 則「無雷冷知識」與 1 則「有雷冷知識」（請清楚標示【有雷】）。\n請條列精簡回答，方便我直接貼回片單備註欄保存。`;
     }
 
     function matchesPlatform(providers, target) {
@@ -305,6 +337,8 @@
         const on = autoFilter.pill === p;
         return `<button type="button" data-pill="${esc(p)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${on ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}">${esc(p)}</button>`;
       }).join('');
+      updateFilterScrollHint(document.getElementById('platformPills'));
+      updateFilterScrollHint(document.getElementById('filterPills'));
 
       document.getElementById('btnSnackFilter').setAttribute('aria-pressed', autoFilter.quick === 'snack' ? 'true' : 'false');
       document.getElementById('btnTheaterFilter').setAttribute('aria-pressed', autoFilter.quick === 'theater' ? 'true' : 'false');
@@ -343,6 +377,12 @@
       if (theaterLinks) theaterLinks.classList.toggle('hidden',
         autoFilter.quick !== 'theater' && !['熱映中', '即將上映'].includes(autoFilter.pill));
     }
+    document.getElementById('platformPills').addEventListener('scroll', e => updateFilterScrollHint(e.currentTarget), { passive: true });
+    document.getElementById('filterPills').addEventListener('scroll', e => updateFilterScrollHint(e.currentTarget), { passive: true });
+    window.addEventListener('resize', () => {
+      updateFilterScrollHint(document.getElementById('platformPills'));
+      updateFilterScrollHint(document.getElementById('filterPills'));
+    });
 
     // 部署 Cloudflare Worker 後，把你的 *.workers.dev 網址填在下方引號內，全家人就免貼 Key！
     const AI_PROXY_URL = 'https://watchlist-ai.saveonetrip.workers.dev';
@@ -356,6 +396,7 @@
     let remoteSearchQuery = '';
     let remoteSearchPending = false;
     let activeAutoModalUid = '';
+    let activeTonightPickUid = '';
     let activeAiRecContext = null;
     const insightRequests = new Set();
     const detailRequests = new Map();
@@ -383,9 +424,7 @@
     }
 
     function updateAiEnrichedCount() {
-      const itemsByUid = new Map();
-      autoItems.concat(Array.from(remoteItemCache.values())).forEach(item => itemsByUid.set(item.uid, item));
-      const aiCount = Array.from(itemsByUid.values()).filter(item => hasValidAiInsight(item.ai_insight)).length;
+      const aiCount = autoItems.filter(item => hasValidAiInsight(item.ai_insight)).length;
       document.getElementById('updatedMeta').textContent =
         `共 ${autoItems.length} 部｜AI 已補 ${aiCount} 部`;
     }
@@ -966,7 +1005,8 @@
             ? Number(it.runtime_minutes) > 0 && Number(it.runtime_minutes) <= 100
             : it.media_type === 'tv' && Number(it.episodes) > 0 && Number(it.episodes) <= 12;
           const year = parseInt(it.year, 10) || 0;
-          if (!hasTaiwanStreaming || !compact || year < new Date().getFullYear() - 11) return false;
+          if (!hasTaiwanStreaming || it.theater_status === 'now_playing' ||
+              !compact || year < new Date().getFullYear() - 11) return false;
         }
         if (autoFilter.pill === '熱映中' && it.theater_status !== 'now_playing') return false;
         if (autoFilter.pill === '即將上映' && it.theater_status !== 'upcoming') return false;
@@ -1166,10 +1206,10 @@
         const selectedProvider = autoFilter.platform !== '全部'
           ? providers.find(provider => matchesPlatform([provider], autoFilter.platform))
           : null;
-        const fallbackProvider = providers.find(provider => !isNetflixChart || !String(provider).toLowerCase().includes('netflix'));
-        const platformTag = autoFilter.platform !== '全部'
-          ? (isNetflixChart && String(selectedProvider || '').toLowerCase().includes('netflix') ? '' : selectedProvider)
-          : fallbackProvider;
+        const fallbackProvider = providers.find(provider =>
+          !isNetflixChart || !String(provider).toLowerCase().includes('netflix')
+        );
+        const platformTag = isNetflixChart ? '' : (autoFilter.platform !== '全部' ? selectedProvider : fallbackProvider);
         const platTag = (platformTag || '')
           .replace(' Standard with Ads', '').replace('Amazon Prime Video', 'Prime');
         return `
@@ -1197,7 +1237,7 @@
             </div>
             <h3 class="text-sm font-bold text-white line-clamp-2 leading-snug">${esc(m.title)}</h3>
             <p class="text-[11px] text-slate-400 italic truncate">${esc(m.original_title || '')}</p>
-            <p class="text-[11px] text-slate-300 line-clamp-3 leading-relaxed">${esc(m.why || m.hook || '')}</p>
+            <p class="text-[11px] text-slate-300 line-clamp-3 leading-relaxed">${esc(displayTaiwanText(m.why || m.hook || ''))}</p>
           </div>
           <p class="text-[10px] text-slate-400 truncate">${esc(m.typeLabel || '')}${m.platform ? ` · ${esc(m.platform)}` : ''}${n.rating ? ` · ${n.rating}★` : ''}</p>
         </article>
@@ -1564,13 +1604,13 @@
       const aiRecHeaderHtml = recContext ? `
         <div class="rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/35 p-3 space-y-2">
           <button type="button" id="btnBackToAiRecs" class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[11px] text-slate-200 hover:bg-slate-700">← 回清單</button>
-          <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推這部：</span>${esc(recContext.rec.why || '')}</p>
-          <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">誠實勸退點：</span>${esc(recContext.rec.con || '')}</p>
+          <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推這部：</span>${esc(displayTaiwanText(recContext.rec.why || ''))}</p>
+          <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">誠實勸退點：</span>${esc(displayTaiwanText(recContext.rec.con || ''))}</p>
         </div>
       ` : '';
 
       const highlightValue = it.ai_insight && it.ai_insight.highlight;
-      const highlightText = aiHighlightText(highlightValue);
+      const highlightText = displayTaiwanText(aiHighlightText(highlightValue));
       const hasAiInsight = hasValidAiInsight(it.ai_insight);
       const aiInsightBlock = `
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/35 p-3 space-y-2.5">
@@ -1591,7 +1631,7 @@
             <div class="space-y-1">
               <p class="text-[11px] font-bold text-rose-300">誠實勸退點</p>
               <ul class="list-disc pl-4 space-y-1 text-xs text-slate-200 leading-relaxed">
-                ${it.ai_insight.cons.map(c => `<li>${esc(c)}</li>`).join('')}
+                ${it.ai_insight.cons.map(c => `<li>${esc(displayTaiwanText(c))}</li>`).join('')}
               </ul>
             </div>
           ` : ''}
@@ -1604,7 +1644,7 @@
                 if (t.spoiler && !open) {
                   return `<button type="button" data-reveal="${esc(skey)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-amber-300 hover:bg-slate-800">【有雷冷知識】點擊顯示</button>`;
                 }
-                return `<p class="text-xs text-slate-200 bg-slate-900/70 rounded-lg px-2.5 py-1.5 leading-relaxed">${t.spoiler ? '<span class="text-amber-300 font-bold mr-1">【有雷】</span>' : ''}${esc(t.text)}</p>`;
+                return `<p class="text-xs text-slate-200 bg-slate-900/70 rounded-lg px-2.5 py-1.5 leading-relaxed">${t.spoiler ? '<span class="text-amber-300 font-bold mr-1">【有雷】</span>' : ''}${esc(displayTaiwanText(t.text))}</p>`;
               }).join('')}
             </div>
           ` : ''}
@@ -1642,13 +1682,13 @@
           : (it.tw_rent || []).length
             ? `台灣租借：${it.tw_rent.join('、')}`
             : '台灣平台待確認';
-      const lineRecommendation = String(
+      const lineRecommendation = displayTaiwanText(String(
         highlightText ||
         (it.ai_insight && it.ai_insight.cons && it.ai_insight.cons[0]) ||
         (recContext && (recContext.rec.why || recContext.rec.con)) ||
         (n.customInfo || '').split(/\r?\n/)[0] ||
         (it.overview || '值得先看詳情再決定。')
-      ).replace(/\s+/g, ' ').slice(0, 160);
+      ).replace(/\s+/g, ' ').slice(0, 160));
       const pageUrl = `${location.origin}${location.pathname}`;
       const shareUrl = new URL(pageUrl);
       const shareUid = canonicalTmdbUid(it) || (/^(movie|tv)_\d+$/.test(it.uid || '') ? it.uid : '');
@@ -1679,7 +1719,10 @@
 
         ${aiRecHeaderHtml}
         ${aiInsightBlock}
-        <button type="button" id="btnCopyLine" class="self-start px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-100 border border-slate-600 hover:border-amber-400">複製丟 LINE</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btnCopyLine" class="self-start px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-100 border border-slate-600 hover:border-amber-400">複製丟 LINE</button>
+          ${activeTonightPickUid === it.uid ? '<button type="button" id="btnPickAnother" class="self-start px-3 py-2 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300">換一部</button>' : ''}
+        </div>
 
         ${trackingBarHtml(it.uid, n)}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1742,7 +1785,9 @@
       document.querySelectorAll('[data-filter-tag]').forEach(btn => {
         btn.addEventListener('click', () => {
           autoFilter.tag = btn.dataset.filterTag;
-          scheduleTmdbSearch(btn.dataset.filterTag);
+          autoFilter.q = btn.dataset.filterTag;
+          document.getElementById('autoSearch').value = autoFilter.q;
+          scheduleTmdbSearch(autoFilter.q);
           closeModal();
           renderAutoFilters();
           renderAutoGrid();
@@ -1760,8 +1805,10 @@
 
       const copyBtn = document.getElementById('btnCopyMuseAuto');
       const lineBtn = document.getElementById('btnCopyLine');
+      const pickAnotherBtn = document.getElementById('btnPickAnother');
       const generateInsightBtn = document.getElementById('btnGenerateInsight');
       if (lineBtn) lineBtn.addEventListener('click', () => copyText(lineText, '已複製推薦文字，可貼到 LINE'));
+      if (pickAnotherBtn) pickAnotherBtn.addEventListener('click', () => openTonightPick(it.uid));
       if (generateInsightBtn) {
         generateInsightBtn.addEventListener('click', () => requestAiInsight(it, generateInsightBtn, recContext));
       }
@@ -1793,18 +1840,35 @@
     function closeModal() {
       activeAutoModalUid = '';
       activeAiRecContext = null;
+      activeTonightPickUid = '';
       document.getElementById('detailModal').classList.add('hidden');
+      const url = new URL(location.href);
+      if (url.searchParams.has('uid')) {
+        url.searchParams.delete('uid');
+        history.replaceState(history.state, '', url);
+      }
     }
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
     document.getElementById('detailModal').addEventListener('click', e => {
       if (e.target.id === 'detailModal') closeModal();
     });
 
-    function openTonightPick() {
+    function openTonightPick(excludeUid = '') {
+      const isEligiblePick = item => {
+        const title = String(item.tw_title || '').trim();
+        const overview = String(item.overview || '').trim();
+        return Array.isArray(item.tw_flatrate) && item.tw_flatrate.length > 0 &&
+          Number(item.vote_count || 0) >= 20 &&
+          /[\u3400-\u9fff]/.test(title) && title !== '未命名' &&
+          /[\u3400-\u9fff]/.test(overview) &&
+          !overview.startsWith('暫無中文簡介') &&
+          !overview.startsWith('此片暫未對齊 TMDB') &&
+          !(item.media_type === 'tv' && Number(item.episodes) > 100);
+      };
       const wanted = Object.entries(state.notes || {})
         .filter(([, n]) => n && n.status === '想看')
         .map(([uid, n]) => ({ uid, n, item: autoItems.find(it => it.uid === uid) }))
-        .filter(row => row.item || row.n.meta);
+        .filter(row => row.item && row.item.uid !== excludeUid && isEligiblePick(row.item));
       const visible = getFilteredAuto();
       const hasActiveFilter = Boolean(
         autoFilter.q.trim() || autoFilter.tag || autoFilter.platform !== '全部' || autoFilter.pill !== '全部'
@@ -1812,33 +1876,19 @@
       if (wanted.length && !(hasActiveFilter && !visible.length)) {
         const pick = wanted[Math.floor(Math.random() * wanted.length)];
         toast('今晚抽片：從「想看」清單抽出');
-        if (pick.item) openAutoModal(pick.item);
-        else if (pick.n.meta.kind === 'airec') {
-          const m = pick.n.meta;
-          openAiRecModal({ title: m.title, original_title: m.original_title, year: m.year, type: m.typeLabel, platform: m.platform, why: m.why, con: m.con }, m.recMode || 'deep');
-        } else if (pick.n.meta.kind === 'chart') {
-          const m = pick.n.meta;
-          openChartModal({ twTitle: m.title, originalTitle: m.original_title, genre: m.genre, hook: m.hook, url: m.url, rank: m.rank });
-        }
+        activeTonightPickUid = pick.item.uid;
+        openAutoModal(pick.item);
         return;
       }
 
-      const eligible = visible.filter(item => {
-        const title = String(item.tw_title || '').trim();
-        const overview = String(item.overview || '').trim();
-        return /[\u3400-\u9fff]/.test(title) &&
-          title !== '未命名' &&
-          /[\u3400-\u9fff]/.test(overview) &&
-          !overview.startsWith('暫無中文簡介') &&
-          !overview.startsWith('此片暫未對齊 TMDB') &&
-          !(item.media_type === 'tv' && Number(item.episodes) > 100);
-      });
+      const eligible = visible.filter(item => item.uid !== excludeUid && isEligiblePick(item));
       if (!eligible.length) {
-        toast('目前畫面沒有可抽選的作品');
+        toast(excludeUid ? '目前沒有其他符合條件的作品' : '目前畫面沒有符合條件的作品');
         return;
       }
       const pick = eligible[Math.floor(Math.random() * eligible.length)];
       toast('今晚抽片：從符合條件的熱門片抽出');
+      activeTonightPickUid = pick.uid;
       openAutoModal(pick);
     }
 
@@ -1862,7 +1912,7 @@
       try {
         parsed = JSON.parse(jsonText);
       } catch (e) {
-        throw new Error('JSON 解析失敗，請確認內容完整');
+        throw new Error('備份內容讀取失敗，請確認內容完整');
       }
       const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
       const validNotes = isRecord(parsed) && isRecord(parsed.notes) &&
@@ -1883,13 +1933,13 @@
 
     document.getElementById('btnExpandPrompt').addEventListener('click', () => {
       openUtil('＋擴充片單指令產生器', `
-        <p class="text-slate-300 leading-relaxed">輸入你想擴充的主題或某部片名，一鍵產生「去識別化指令」貼給 Muse 或 Gemini 幫你挖出評分、勸退點與冷知識。</p>
+        <p class="text-slate-300 leading-relaxed">輸入想找的主題或片名，複製後貼到 Muse 或 Gemini 的對話框送出，就能請它推薦作品、整理評分、勸退點與冷知識。</p>
         <input id="expTopic" type="text" placeholder="例：2026 懸疑韓劇、短篇神劇、或指定片名" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
         <button type="button" id="btnCopyExp" class="w-full py-2 rounded-xl text-xs font-bold bg-indigo-500 text-white hover:bg-indigo-400">複製擴充指令</button>
       `);
       document.getElementById('btnCopyExp').addEventListener('click', () => {
         const topic = document.getElementById('expTopic').value.trim() || '近期台灣串流高評價短篇影集／電影';
-        const prompt = `請幫我針對「${topic}」做去識別化整理（不帶任何個人隱私資訊），推薦 5 部台灣正版串流可看的優質作品。每部請提供：\n1. 片名（中／英）、年份、類型、集數／片長、台灣串流平台\n2. 公開可查的 IMDb / 爛番茄 / 豆瓣評分（查不到的請標「待確認」）\n3. 1～2 個誠實勸退點\n4. 1 則無雷冷知識`;
+        const prompt = `請只根據公開資訊，針對「${topic}」推薦 5 部台灣正版串流可看的優質作品。每部請提供：\n1. 片名（中／英）、年份、類型、集數／片長、台灣串流平台\n2. 公開可查的 IMDb / 爛番茄 / 豆瓣評分（查不到的請標「待確認」）\n3. 1～2 個誠實勸退點\n4. 1 則無雷冷知識`;
         copyText(prompt, '已複製擴充片單指令');
       });
     });
@@ -1897,27 +1947,27 @@
     document.getElementById('btnBackup').addEventListener('click', () => {
       const jsonStr = serializeWatchlistBackup(state);
       openUtil('備份／還原個人筆記與補充', `
-        <p class="text-slate-300">包含你的「想看／進行中／已看完」、進度、星等、一句話備註，以及貼回卡片的「勸退點＆冷知識」補充。</p>
+        <p class="text-slate-300 leading-relaxed">包含你的「想看／進行中／已看完」、進度、星等、一句話備註與卡片補充。紀錄只存在這支手機上，換手機前請先下載備份檔，再到新手機還原。</p>
         <div class="flex gap-2">
-          <button type="button" id="btnCopyBackup" class="flex-1 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">複製備份 JSON</button>
-          <button type="button" id="btnDownloadBackup" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600">下載 JSON 檔</button>
+          <button type="button" id="btnCopyBackup" class="flex-1 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">複製備份內容</button>
+          <button type="button" id="btnDownloadBackup" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600">下載備份檔</button>
         </div>
-        <textarea id="restoreBox" rows="4" placeholder="要還原時，把先前備份的 JSON 貼到這裡…" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl p-2.5 text-[11px] text-white font-mono focus:outline-none focus:border-emerald-400"></textarea>
+        <textarea id="restoreBox" rows="4" placeholder="要還原時，把先前複製的備份內容貼到這裡…" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl p-2.5 text-[11px] text-white font-mono focus:outline-none focus:border-emerald-400"></textarea>
         <button type="button" id="btnDoRestore" class="w-full py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">從上方文字還原</button>
       `);
-      document.getElementById('btnCopyBackup').addEventListener('click', () => copyText(jsonStr, '已複製備份 JSON'));
+      document.getElementById('btnCopyBackup').addEventListener('click', () => copyText(jsonStr, '已複製備份內容'));
       document.getElementById('btnDownloadBackup').addEventListener('click', () => {
-        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const blob = new Blob([jsonStr], { type: 'text/plain' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'watchlist-notes-backup.json';
+        a.download = '我的觀影紀錄備份.txt';
         a.click();
         URL.revokeObjectURL(a.href);
       });
       document.getElementById('btnDoRestore').addEventListener('click', () => {
         try {
           const restoredState = parseWatchlistBackup(document.getElementById('restoreBox').value);
-          if (!confirm('還原將取代這個瀏覽器目前的觀影紀錄，確定要繼續嗎？')) return;
+          if (!confirm('還原會用備份內容覆蓋這支手機目前的所有觀影紀錄，無法自動復原；建議先下載目前的備份。確定要覆蓋嗎？')) return;
           state = restoredState;
           saveState();
           renderAutoGrid();
@@ -1953,34 +2003,33 @@
 
     function openAiKeyModal() {
       if (AI_PROXY_URL && AI_PROXY_URL.trim()) {
-        openUtil('AI 連線狀態', `
+        openUtil('AI 推薦狀態', `
           <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/35 p-3 text-xs text-emerald-200 leading-relaxed space-y-1">
-            <p class="font-bold">已透過 Cloudflare Worker 安全連線</p>
-            <p class="text-slate-300">你的 Gemini API Key 已加密保存在伺服器端，<b>你與所有家人打開網址都免填 Key</b>，直接按「AI 深度推薦 6 部」即可使用。</p>
+            <p class="font-bold">AI 推薦已準備好</p>
+            <p class="text-slate-300">家人打開這個片單後即可使用 AI 推薦，不需要另外設定。</p>
           </div>
-          <p class="text-[10px] text-slate-400 break-all">代理網址：${esc(AI_PROXY_URL)}</p>
         `);
         return;
       }
       const existing = getLocalAiKey();
-      openUtil('🔑 本機 Gemini AI Key 設定', `
-        <p class="text-slate-300 leading-relaxed">只存在你<b>這支手機瀏覽器的 localStorage</b>，不會上傳 GitHub，別人打開你的公開網址也看不到。填一次之後，點「<b>AI 深度推薦 6 部</b>」就會直接跳出推薦卡片，不用再複製貼上指令。</p>
-        <input id="localAiKeyInput" type="password" value="${esc(existing)}" placeholder="貼上 AIza... 開頭的 Gemini API Key" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
+      openUtil('AI 推薦設定', `
+        <p class="text-slate-300 leading-relaxed">目前尚未為家人準備好 AI 推薦。若你已有 AI 服務的連線資料，可只儲存在這支手機上；其他家人不會看到。</p>
+        <input id="localAiKeyInput" type="password" value="${esc(existing)}" placeholder="貼上 AI 服務提供的連線資料" class="w-full bg-[#080E1A] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
         <div class="flex gap-2">
           <button type="button" id="btnSaveAiKey" class="flex-1 py-2 rounded-xl text-xs font-bold bg-fuchsia-500 text-slate-950 hover:bg-fuchsia-400">儲存到本機</button>
           <button type="button" id="btnClearAiKey" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600">清除</button>
         </div>
-        <p class="text-[10px] text-slate-400">提示：就是你當初在 Google AI Studio 申請並填進 GitHub Secrets 的同一組免費 Key，不用重新申請。不會被包含在「備份」JSON 裡。</p>
+        <p class="text-[10px] text-slate-400">這項設定只保存在目前的手機，不會包含在紀錄備份中。</p>
       `);
       document.getElementById('btnSaveAiKey').addEventListener('click', () => {
         const val = document.getElementById('localAiKeyInput').value.trim();
         setLocalAiKey(val);
-        toast(val ? '已儲存本機 AI Key' : '已清除本機 AI Key');
+        toast(val ? '已儲存 AI 連線資料' : '已清除 AI 連線資料');
         document.getElementById('utilModal').classList.add('hidden');
       });
       document.getElementById('btnClearAiKey').addEventListener('click', () => {
         setLocalAiKey('');
-        toast('已清除本機 AI Key');
+        toast('已清除 AI 連線資料');
         document.getElementById('utilModal').classList.add('hidden');
       });
     }
@@ -2200,8 +2249,8 @@
                 </div>
                 <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 text-[10px] font-bold shrink-0">看詳情 →</span>
               </div>
-              <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(r.why || '')}</p>
-              <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(r.con || '')}</p>
+              <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(displayTaiwanText(r.why || ''))}</p>
+              <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(displayTaiwanText(r.con || ''))}</p>
             </article>
           `).join('')}
         </div>
@@ -2250,8 +2299,8 @@
         </div>
 
         <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5 text-xs">
-          <p class="text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推這部：</span>${esc(r.why || '')}</p>
-          <p class="text-rose-200 leading-relaxed"><span class="font-bold">誠實勸退點：</span>${esc(r.con || '')}</p>
+          <p class="text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推這部：</span>${esc(displayTaiwanText(r.why || ''))}</p>
+          <p class="text-rose-200 leading-relaxed"><span class="font-bold">誠實勸退點：</span>${esc(displayTaiwanText(r.con || ''))}</p>
         </div>
 
         ${trackingBarHtml(uid, n)}
@@ -2319,8 +2368,8 @@
                 </div>
                 <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 text-[10px] font-bold shrink-0">看詳情 →</span>
               </div>
-              <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(r.why || '')}</p>
-              <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(r.con || '')}</p>
+              <p class="text-xs text-emerald-200 leading-relaxed"><span class="font-bold">為什麼推：</span>${esc(displayTaiwanText(r.why || ''))}</p>
+              <p class="text-xs text-rose-200 leading-relaxed"><span class="font-bold">勸退點：</span>${esc(displayTaiwanText(r.con || ''))}</p>
             </article>
           `).join('')}
         </div>
@@ -2375,7 +2424,7 @@
 
     const aiBtn = document.getElementById('btnAiKey');
     if (AI_PROXY_URL && AI_PROXY_URL.trim()) {
-      aiBtn.textContent = 'AI 已連線';
+      aiBtn.textContent = 'AI 推薦已備妥';
       aiBtn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-emerald-300 hover:bg-slate-800';
     }
     aiBtn.addEventListener('click', openAiKeyModal);
