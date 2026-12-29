@@ -22,7 +22,7 @@
   <div id="diagBanner" class="hidden fixed top-0 inset-x-0 z-[100] bg-rose-900/95 text-rose-100 text-xs px-4 py-2 border-b border-rose-500/50 break-words"></div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-4 py-2 rounded-full bg-amber-500 text-slate-950 text-xs font-bold shadow-lg whitespace-nowrap"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] max-w-[calc(100vw-2rem)] px-4 py-2 rounded-full bg-amber-500 text-slate-950 text-xs font-bold text-center shadow-lg whitespace-normal break-words"></div>
 
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-[#080E1A]/95 backdrop-blur border-b border-slate-800">
@@ -299,6 +299,12 @@
       return !!(insight && ((Array.isArray(insight.cons) && insight.cons.length) || (Array.isArray(insight.trivia) && insight.trivia.length)));
     }
 
+    function canonicalTmdbUid(item) {
+      const tmdbId = Number(item && item.tmdb_id);
+      if (!item || !['movie', 'tv'].includes(item.media_type) || !Number.isSafeInteger(tmdbId) || tmdbId <= 0) return '';
+      return `${item.media_type}_${tmdbId}`;
+    }
+
     function updateAiEnrichedCount() {
       const itemsByUid = new Map();
       autoItems.concat(Array.from(remoteItemCache.values())).forEach(item => itemsByUid.set(item.uid, item));
@@ -337,14 +343,14 @@
         sharedInsights = insights;
         let changed = false;
         autoItems.forEach(item => {
-          const insight = insights[item.uid];
+          const insight = insights[canonicalTmdbUid(item)] || insights[item.uid];
           if (insight && typeof insight === 'object') {
             item.ai_insight = insight;
             changed = true;
           }
         });
         remoteItemCache.forEach(item => {
-          const insight = insights[item.uid];
+          const insight = insights[canonicalTmdbUid(item)] || insights[item.uid];
           if (insight && typeof insight === 'object') {
             item.ai_insight = insight;
             changed = true;
@@ -404,7 +410,7 @@
       return request;
     }
 
-    async function requestAiInsight(item, button) {
+    async function requestAiInsight(item, button, recContext) {
       if (insightRequests.has(item.uid)) return;
       insightRequests.add(item.uid);
       button.disabled = true;
@@ -413,12 +419,16 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 30000);
       try {
+        if (!item.tmdb_id && recContext && recContext.rec) await hydrateAiRecItem(item, recContext.rec);
+        await loadAutoDetail(item);
+        const uid = canonicalTmdbUid(item);
+        if (!uid) throw new Error('TMDB ID unavailable');
         const response = await fetch(`${AI_PROXY_URL}/insight`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
           body: JSON.stringify({
-            uid: item.uid,
+            uid,
             title: item.tw_title || item.title || '',
             original_title: item.original_title || '',
             year: item.year || '',
@@ -427,7 +437,20 @@
             overview: item.overview || ''
           })
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          const errorText = await response.text();
+          let errorMessage = errorText.trim();
+          try {
+            const errorData = JSON.parse(errorText);
+            if (errorData && typeof errorData === 'object') {
+              errorMessage = errorData.error || errorData.message || errorData.detail || errorMessage;
+              if (errorMessage && typeof errorMessage === 'object') {
+                errorMessage = errorMessage.message || JSON.stringify(errorMessage);
+              }
+            }
+          } catch (err) {}
+          throw new Error(`HTTP ${response.status}${errorMessage ? `: ${errorMessage}` : ''}`);
+        }
         const insight = extractInsight(await response.json());
         if (!hasValidAiInsight(insight)) throw new Error('Invalid insight response');
         item.ai_insight = insight;
@@ -436,7 +459,8 @@
         toast('已儲存，家人打開也看得到');
       } catch (err) {
         insightRequests.delete(item.uid);
-        toast('AI 補齊暫時失敗，請稍後重試；也可使用下方備案');
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        toast(`AI 補齊暫時失敗（${errorMessage}），請稍後重試；也可使用下方備案`);
         if (activeAutoModalUid === item.uid && !document.getElementById('detailModal').classList.contains('hidden')) {
           openAutoModal(item);
         } else {
@@ -1459,7 +1483,7 @@
       const copyBtn = document.getElementById('btnCopyMuseAuto');
       const generateInsightBtn = document.getElementById('btnGenerateInsight');
       if (generateInsightBtn) {
-        generateInsightBtn.addEventListener('click', () => requestAiInsight(it, generateInsightBtn));
+        generateInsightBtn.addEventListener('click', () => requestAiInsight(it, generateInsightBtn, recContext));
       }
       if (copyBtn) {
         copyBtn.addEventListener('click', () => {
